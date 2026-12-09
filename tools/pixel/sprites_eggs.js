@@ -22,13 +22,13 @@ function eggCells(rx, ry, kind, seed) {
   const key = [rx, ry, kind, seed].join(); if (EGGCACHE[key]) return EGGCACHE[key];
   const cells = [], lean = (rnd(seed, 9) - .5) * .12;
   for (let y = -Math.ceil(ry) - 2; y <= Math.ceil(ry) + 2; y++) for (let x = -Math.ceil(rx) - 3; x <= Math.ceil(rx) + 3; x++) {
-    const v = y, u = x, k = 1 + .2 * (v / ry) + lean * (v / ry) * (u / rx), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
-    if (d > 1) continue;
-    const lum = -(nx * .5 + ny * .7);
-    let tone = lum > .5 ? 0 : lum > .1 ? 1 : lum > -.32 ? 2 : 3;
-    if ((x + y + 100) % 2 === 0) { if (Math.abs(lum - .1) < .06) tone = tone === 1 ? 2 : 1; else if (Math.abs(lum + .32) < .05) tone = tone === 2 ? 3 : 2; }        // one-pixel stipple on the main terminator
+    const RX = rx + .5, RY = ry + .5, v = y, u = x, k = 1 + .16 * (v / RY) + lean * (v / RY) * (u / RX), nx = u / (RX * k), ny = v / RY, d = nx * nx + ny * ny;
+    if (Math.pow(Math.abs(nx), 2.25) + Math.pow(Math.abs(ny), 2.25) > 1) continue;
+    const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, d))), lum = -(nx * .45 + ny * .6) + nz * .66;
+    let tone = lum > .88 ? 0 : lum > .6 ? 1 : lum > .28 ? 2 : 3;
+    if ((x + y + 100) % 2 === 0) { if (Math.abs(lum - .6) < .05) tone = tone === 1 ? 2 : 1; else if (Math.abs(lum - .28) < .05) tone = tone === 2 ? 3 : 2; }        // one-pixel stipple on the main terminator
     if (d > .74 && nx * .6 + ny * .5 > .42) tone = Math.min(tone, 2);       // soft bounce light on the lower right
-    if (d > .86 && lum < -.1) tone = 3;                                      // shadow rim
+    if (d > .86 && lum < .45) tone = 3;                                      // shadow rim
     const iu = u + 30, iv = v + 30, acc = (t) => (t <= 1 ? "x0" : t === 2 ? "xm" : "x1");
     let c = "t" + tone;
     if (kind === 0) { const h = rnd(iu * 5 + seed, iv * 3 + 1); if (h > .92) c = "t" + Math.min(3, tone + 1); else if (h < .03 && tone < 3) c = acc(tone); const h2 = rnd(Math.floor(iu / 2) + seed * 3, Math.floor(iv / 2) + 7); if (h2 > .9 && tone < 3) c = "t" + Math.min(3, tone + 1); }
@@ -45,7 +45,7 @@ function eggCells(rx, ry, kind, seed) {
 function egg(o, cx, cy, rx, ry, sh, kind, seed) {
   for (let y = cy + ry - 3; y <= cy + ry + 2; y++) for (let x = cx - rx; x <= cx + rx + 3; x++) { const dx = (x - cx - 2) / (rx * 1.05), dy = (y - cy - ry + 1) / 3.2; if (dx * dx + dy * dy <= 1 && "DBhb2".split(" ").length && ['D', 'B', 'h', 'b2'].includes(o.g[y] && o.g[y][x])) o.px(x, y, 'D2'); }
   const cells = eggCells(rx, ry, kind, seed), mask = new Set();
-  for (const [x, y, c] of cells) { const dx = Math.round(-sh * y / ry); o.px(cx + x + dx, cy + y, c); mask.add((cx + x + dx) + "," + (cy + y)); }
+  for (const [x, y, c] of cells) { const dx = Math.round(sh * Math.max(0, -y / ry)); o.px(cx + x + dx, cy + y, c); mask.add((cx + x + dx) + "," + (cy + y)); }
   for (const q of mask) { const [x, y] = q.split(",").map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!mask.has(X + "," + Y) && o.g[Y] && o.g[Y][X] !== "." && o.g[Y][X] !== "K") o.g[Y][X] = "K"; } }
 }
 function nestBack(o) { for (let y = 40; y <= 58; y++) for (let x = 8; x <= 62; x++) { const dx = (x - 35) / 26, dy = (y - 51) / 7.5; if (dx * dx + dy * dy <= 1) o.px(x, y, y < 50 && (x * 3 + y * 5) % 11 === 0 ? 'B' : 'D'); }
