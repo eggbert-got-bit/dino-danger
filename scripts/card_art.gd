@@ -2,8 +2,11 @@ class_name CardArt
 extends Control
 ## Line-art icons for the Dino Island cards, drawn in code (100x100 space).
 
-## Pixel-art volcano: "a"/"b"/"c"/"d" are 35x32; "a_hd" sunny day and "b_hd" night eruption are 70x64.
-const VOLCANO_VARIANT := "a_hd"
+## Pixel-art sheet per card kind (see tools/pixel/style.ref). Kinds not listed fall back to line art.
+const PIXEL_SHEETS := {
+    "volcano": "res://assets/pixel/volcano_a_hd.png",
+    "meteor": "res://assets/pixel/meteor_5a.png",
+}
 const PIXEL_FRAMES := 32
 const PIXEL_FPS := 8.0
 
@@ -18,8 +21,8 @@ var _clock: float = 0.0
 
 
 func _ready() -> void:
-    if kind == "volcano":
-        _sheet = load("res://assets/pixel/volcano_%s.png" % VOLCANO_VARIANT) as Texture2D
+    if PIXEL_SHEETS.has(kind):
+        _sheet = load(PIXEL_SHEETS[kind]) as Texture2D
         if _sheet != null:
             _frame_w = _sheet.get_width() / PIXEL_FRAMES
             texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
