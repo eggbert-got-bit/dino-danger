@@ -1,7 +1,7 @@
 // Preview GIF. node tools/pixel/gif.js <out.gif> [hd] [frame ...]   (no frames = whole loop)
 const fs = require("fs");
-const hd = ["hd", "meteor", "meteor5", "point"].includes(process.argv[3]);
-const lib = require(process.argv[3] === "point" ? "./sprites_point.js" : process.argv[3] === "meteor5" ? "./sprites_meteor5.js" : process.argv[3] === "meteor" ? "./sprites_meteor.js" : hd ? "./sprites_hd.js" : "./sprites.js");
+const hd = ["hd", "meteor", "meteor5", "point", "eggs"].includes(process.argv[3]);
+const lib = require(process.argv[3] === "eggs" ? "./sprites_eggs.js" : process.argv[3] === "point" ? "./sprites_point.js" : process.argv[3] === "meteor5" ? "./sprites_meteor5.js" : process.argv[3] === "meteor" ? "./sprites_meteor.js" : hd ? "./sprites_hd.js" : "./sprites.js");
 const { W, H, N } = lib;
 const pick = process.env.PICK ? process.env.PICK.split(",").map(Number) : process.env.ONLY === undefined ? lib.sprites.map((_, i) => i) : [Number(process.env.ONLY)];
 let sprites = pick.map((i) => lib.sprites[i]), PAL = pick.map((i) => lib.PAL[i]);

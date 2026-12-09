@@ -1,0 +1,99 @@
+// +1..+5 point cards: dino eggs in a woven nest on Dino Island. 70x64, 32 frames, seamless loop.
+// One egg per point, one colour per value. Eggs rock and hop with rotated pixel shading; patterns turn with each egg.
+const W = 70, H = 64, N = 32, TAU = Math.PI * 2;
+function mk() {
+  const g = Array.from({ length: H }, () => Array(W).fill('.'));
+  const o = { g,
+    px(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; },
+    bpx(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H && g[y][x] === '.') g[y][x] = c; },
+    outline(c = 'K') { const add = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '.') for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X >= 0 && X < W && Y >= 0 && Y < H && g[Y][X] !== '.' && g[Y][X] !== c) { add.push([x, y]); break; } } for (const [x, y] of add) g[y][x] = c; },
+  };
+  return o;
+}
+const rnd = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
+function line(o, x0, y0, x1, y1, c) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let i = 0; i <= n; i++) o.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, c); }
+function disc(o, cx, cy, r, c, set = 'px') { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) o[set](cx + x, cy + y, c); }
+
+// one egg: rotated shading + pattern (kind 0 speckles, 1 band, 2 big spots, 3 two-tone cap, 4 scales)
+function egg(o, cx, cy, rx, ry, rot, kind, seed) {
+  const cs = Math.cos(rot), sn = Math.sin(rot), mask = new Set();
+  for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) for (let x = Math.floor(cx - rx - 3); x <= Math.ceil(cx + rx + 3); x++) {
+    const X = x - cx, Y = y - cy, u = X * cs + Y * sn, v = -X * sn + Y * cs, k = 1 + .2 * (v / ry), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
+    if (d > 1) continue;
+    let lum = -(nx * .5 + ny * .72); if (ny > .45 && nx > .05) lum += .3; if (d > .8) lum -= .3 * (d - .8) / .2;
+    const ti = Math.max(0, Math.min(4, (.8 - lum) * 3.1)), fr = ti - Math.floor(ti), chk = (x + y) % 2 === 0;
+    let tone = Math.floor(ti); if (chk && fr > .8) tone++; else if (chk && fr < .2) tone--; tone = Math.max(0, Math.min(4, tone));
+    let c = 't' + tone;
+    const iu = Math.floor(u + 20), iv = Math.floor(v + 20);
+    if (kind === 0) { const h = rnd(iu * 7 + seed, iv * 3 + 1); if (h > .9) c = 't' + Math.min(4, tone + 2); else if (h < .035 && tone < 3) c = 'x0'; }
+    else if (kind === 1) { const s = v + ry * .08 + 1.5 * Math.sin(u * .95 + seed); if (Math.abs(s) < ry * .17) c = tone <= 2 ? 'x0' : 'x1'; else if (Math.abs(s) < ry * .17 + 1.2 && tone < 4 && chk) c = 't' + (tone + 1); }
+    else if (kind === 2) { for (const [sx, sy, sr] of [[-.38, -.3, .24], [.34, .08, .22], [-.08, .55, .2], [.32, -.55, .13]]) { const q = ((nx - sx) / sr) ** 2 + ((ny - sy) / sr) ** 2; if (q < 1) c = q < .35 ? 'x1' : 't' + Math.min(4, tone + 2); } }
+    else if (kind === 3) { const cap = v < -ry * .22 + 1.4 * Math.sin(u * 1.1 + seed); if (cap) c = tone <= 2 ? 'x0' : 'x1'; else if (v < -ry * .22 + 3 && (iu % 2 === 0) && v > -ry * .22 + 1.4 * Math.sin(u * 1.1 + seed)) c = 't' + Math.min(4, tone + 1); }
+    else { const a = Math.round(u + v), b = Math.round(u - v); if ((a % 4 === 0 || b % 4 === 0) && tone < 4) c = 't' + (tone + 1); else if (a % 4 === 2 && b % 4 === 2 && tone < 2) c = 't0'; }
+    o.px(x, y, c); mask.add(x + ',' + y);
+  }
+  const ring = []; for (const q of mask) { const [x, y] = q.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!mask.has((x + dx) + ',' + (y + dy))) ring.push([x + dx, y + dy]); } for (const [x, y] of ring) o.px(x, y, 'K');
+  for (const q of mask) { const [x, y] = q.split(',').map(Number); if (o.g[y][x] === 'K') continue; }
+  const hx = -.4 * rx, hy = -.48 * ry, sx = cx + hx * cs - hy * sn, sy = cy + hx * sn + hy * cs;
+  o.px(sx, sy, 'W'); o.px(sx + 1, sy, 'W'); o.px(sx, sy + 1, 'W'); o.px(sx - 1, sy + 1, 't0');
+}
+function nestBack(o) { for (let y = 40; y <= 58; y++) for (let x = 8; x <= 62; x++) { const dx = (x - 35) / 26, dy = (y - 51) / 7.5; if (dx * dx + dy * dy <= 1) o.px(x, y, y < 50 && (x * 3 + y * 5) % 11 === 0 ? 'B' : 'D'); }
+  for (let x = 10; x <= 60; x++) { const k = (x - 35) / 25; if (Math.abs(k) > 1) continue; const yy = 51 - 7 * Math.sqrt(1 - k * k); o.px(x, yy, 'h'); o.px(x, yy + 1, (x * 5) % 3 ? 'B' : 'b2'); } }
+function nestFront(o) {
+  for (let x = 9; x <= 61; x++) { const k = (x - 35) / 26; if (Math.abs(k) > 1) continue; const yy = Math.round(51 + 7.5 * Math.sqrt(1 - k * k));
+    for (let y = yy - 4; y <= yy; y++) { const idx = (x * 2 + y * 3 + Math.floor(x / 5) * 4) % 9, c = ['h', 'b2', 'B', 'b2', 'D', 'B', 'h', 'b2', 'B'][idx]; o.px(x, y, y === yy ? 'D' : y === yy - 4 ? (idx % 2 ? 'h' : 'b2') : c); } }
+  line(o, 9, 51, 4, 46, 'B'); line(o, 10, 49, 6, 43, 'b2'); line(o, 61, 51, 66, 45, 'B'); line(o, 60, 49, 64, 43, 'b2');
+}
+const LAY = { 1: [[35, 39, 13, 16]], 2: [[25, 41, 11, 14], [45, 41, 11, 14]], 3: [[21, 43, 9, 12], [35, 44, 9, 12], [49, 43, 9, 12]], 4: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [35, 38, 8, 10]], 5: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [27, 38, 8, 10], [43, 38, 8, 10]] };
+function sparkle(o, x, y, ph, c1, c2) { const t = ph % 14; if (t < 2) return; o.px(x, y, c1); if (t >= 5 && t < 11) { o.px(x + 1, y, c2); o.px(x - 1, y, c2); o.px(x, y + 1, c2); o.px(x, y - 1, c2); } if (t >= 7 && t < 9) { o.px(x + 2, y, c2); o.px(x - 2, y, c2); o.px(x, y + 2, c2); o.px(x, y - 2, c2); } }
+function cloud(o, cx, cy) { const m = new Set(); for (const [dx, dy, r] of [[0, 0, 3], [4, 1, 3], [-4, 1, 2], [8, 2, 2]]) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) m.add((cx + dx + x) + ',' + (cy + dy + y)); for (const q of m) { const [x, y] = q.split(',').map(Number); o.bpx(x, y, y <= cy - 1 ? 'U' : y >= cy + 2 ? 'cg' : 'S'); } }
+function frond(o, x, y, ang, len, sway, c1, c2) { const a0 = ang + sway * .05; for (let d = 0; d <= len; d += .6) { const a = a0 + (d / len) * .5 * (ang < -1.57 ? -1 : 1), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d + d * d * .02; o.bpx(px, py, c1); if (d > 2 && Math.round(d * 1.7) % 2 === 0) { o.bpx(px, py + 1, c2); } } }
+function palm(o, x, yb, h, lean, f, ph) { const sw = Math.sin(f / N * TAU + ph); for (let i = 0; i <= h; i++) { const t = i / h, tx = x + lean * t * t + sw * t * t; o.bpx(tx, yb - i, 'pD'); o.bpx(tx + 1, yb - i, 'pD'); }
+  const tx = x + lean + sw, ty = yb - h; for (let k = 0; k < 6; k++) frond(o, tx, ty, -3.1 + k * .62, 11 + (k % 2) * 3, sw, 'pT', 'pt'); }
+
+function scene(n, f) {
+  const o = mk(), L = LAY[n], bigR = L.length;
+  nestBack(o);
+  const KINDS = [0, 1, 2, 3, 4];
+  L.map((e, i) => ({ e, i })).sort((p, q) => p.e[1] - q.e[1] || p.e[0] - q.e[0]).forEach(({ e: [cx, cy, rx, ry], i }) => {
+    const ph = f + i * 7, hopT = (ph % 32), hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, rot = (hopT < 6 ? 0 : 1) * .12 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .55) + .02 * Math.sin(f / N * TAU + i);
+    egg(o, cx, cy - hop, rx, ry, hopT >= 6 && hopT < 12 ? rot * 1.4 : rot, KINDS[(i + n) % 5], i * 3 + n);
+  });
+  nestFront(o);
+  o.outline('K');
+  // ---- background layer (empty cells only)
+  if (n === 5) { const pr = 15 + Math.round(1.5 * Math.sin(f / N * TAU * 2)); for (let y = 0; y < 56; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - 35, (y - 40) * 1.05); if (d < pr && d > pr - 8 && (x + y) % 2 === 0) o.bpx(x, y, 'gl'); else if (d < pr - 8 && (x + y) % 4 === 0) o.bpx(x, y, 'gl'); } }
+  // sun, glow
+  disc(o, 58, 10, 5, 'sun', 'bpx'); disc(o, 58, 10, 3, 'sun2', 'bpx');
+  for (let y = 0; y < 24; y++) for (let x = 44; x < 70; x++) { const d = Math.hypot(x - 58, y - 10); if (d > 5 && d < 9 && (x + y) % 2 === 0) o.bpx(x, y, 's3'); }
+  // far mountains and a tiny volcano with a smoke wisp
+  for (let x = 0; x < W; x++) { const y = Math.round(44 - 4 * Math.sin(x / 9 + 1) - 2 * Math.sin(x / 3.7)); for (let yy = y; yy < 52; yy++) o.bpx(x, yy, 'm0'); }
+  for (let y = 30; y < 46; y++) { const w = Math.round((y - 30) * .9); for (let x = 14 - w; x <= 14 + w; x++) o.bpx(x, y, x > 14 ? 'm2' : 'm1'); }
+  o.bpx(13, 30, (f >> 1) % 2 ? 'Y' : 'Y'); o.bpx(14, 30, (f >> 1) % 2 ? 'Y' : 'W'); o.bpx(15, 30, 'Y');
+  for (let j = 0; j < 5; j++) { const p = ((f / N) + j / 5) % 1; if (p > .85) continue; disc(o, 14 + p * 20 + Math.sin(p * TAU + j) * 1.2, 30 - p * 12, p < .3 ? 1 : 2, p < .45 ? 'sm' : 'sm2', 'bpx'); }
+  const cd = Math.round(1.6 * Math.sin(f / N * TAU)); cloud(o, 24 + cd, 12); cloud(o, 50 - cd, 21);
+  palm(o, 5, 52, 24, -4, f, 0); palm(o, 66, 52, 22, 3, f, 2);
+  for (let y = 0; y < 52; y++) for (let x = 0; x < W; x++) { const ti = Math.min(2.999, y / 52 * 3.4), i = Math.floor(ti), fr = ti - i, up = fr > .65 || (fr > .35 && (x + y) % 2 === 0); o.bpx(x, y, 's' + Math.min(3, i + (up ? 1 : 0))); }
+  // ground + shadow
+  for (let y = 52; y < H; y++) for (let x = 0; x < W; x++) o.bpx(x, y, y >= 58 ? 'B' : 'T');
+  for (let x = 0; x < W; x += 2) if (o.g[52][x] === 'T') o.g[52][x] = 'l'; for (let x = 1; x < W; x += 5) if (o.g[55][x] === 'T') o.g[55][x] = 't'; for (let x = 0; x < W; x += 4) if (o.g[60][x] === 'B') o.g[60][x] = 'D';
+  for (let y = 53; y <= 58; y++) for (let x = 6; x <= 64; x++) { const dx = (x - 35) / 29, dy = (y - 55) / 3; if (dx * dx + dy * dy <= 1 && o.g[y][x] === 'T') o.g[y][x] = 't'; }
+  // foreground grass tufts
+  const sw = Math.sin(f / N * TAU);
+  [[2, 58], [8, 60], [62, 59], [67, 58], [30, 62], [44, 62]].forEach(([x, y], i) => { const s = Math.round(sw + (i % 2 ? .6 : -.4)); for (const [dx, dy, c] of [[0, 0, 't'], [-1, -2, 'T'], [1, -3, 'l'], [s, -4, 'l'], [-2, -1, 'T']]) o.px(x + dx + (dy < -2 ? s : 0), y + dy, c); });
+  // sparkles = value, drifting pollen
+  [[12, 26], [58, 24], [20, 14], [52, 12], [35, 8]].slice(0, n).forEach(([x, y], i) => sparkle(o, x, y, f + i * 3, 'W', 'Y'));
+  for (let j = 0; j < 6; j++) { const p = ((f / N) + j / 6) % 1, x = 8 + (j * 11) % 56 + Math.sin(p * TAU + j) * 3, y = 54 - p * 34; if (o.g[Math.round(y)] && ['s0', 's1', 's2', 'm0'].includes(o.g[Math.round(y)][Math.round(x)])) o.px(x, y, j % 2 ? 'W' : 'Y'); }
+  return o.g;
+}
+const TIERS = [
+  { t: ['#e3ffd0', '#a6ea7c', '#5fc050', '#34903f', '#1d5a32'], x: ['#ff9ec0', '#c85a86'], sky: ['#9fe0ff', '#bdeaff', '#d9f4ff', '#e9fbff'] },
+  { t: ['#e0f4ff', '#9fd4ff', '#5aa0f0', '#3469c8', '#223f8a'], x: ['#ffe27a', '#d9a020'], sky: ['#a4e8d8', '#c0f0e4', '#d8f8f0', '#ecfffa'] },
+  { t: ['#f0defb', '#d0a6f5', '#a070e0', '#6e44b0', '#3f2670'], x: ['#8ff0c8', '#40b08a'], sky: ['#cdb8ff', '#dccdff', '#eadfff', '#f6f0ff'] },
+  { t: ['#fff0d0', '#ffc680', '#ff9440', '#d95f20', '#8a3414'], x: ['#8fe0ff', '#3a90c8'], sky: ['#ffc08a', '#ffd3aa', '#ffe4c8', '#fff2e4'] },
+  { t: ['#fff6b0', '#ffd84a', '#f0a81c', '#c27412', '#7a4510'], x: ['#fff2c0', '#d9962a'], sky: ['#ffe27a', '#ffeb9c', '#fff3bd', '#fffbe0'] },
+];
+const COMMON = { K: '#2b1a10', W: '#fffbe8', Y: '#ffd23f', h: '#d9a95f', b2: '#b5803f', B: '#8a5a2e', D: '#4a2e1a', T: '#4caf50', t: '#2e7d32', l: '#9be37d', U: '#f6f2f6', S: '#e0d8e0', cg: '#c4bccc', pT: '#2f8a3c', pt: '#1f6a30', pD: '#5a3a1c', m0: '#8fb4d8', m1: '#4a74a4', m2: '#6a92bf', sm: '#9a9098', sm2: '#c4bccc', sun: '#ffe27a', sun2: '#fff6c0' };
+const PAL = [], sprites = [], names = [];
+for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
+module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_' };

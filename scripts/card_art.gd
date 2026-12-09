@@ -6,11 +6,11 @@ extends Control
 const PIXEL_SHEETS := {
     "volcano": "res://assets/pixel/volcano_a_hd.png",
     "meteor": "res://assets/pixel/meteor_5a.png",
-    "egg1": "res://assets/pixel/point_1_1.png",
-    "egg2": "res://assets/pixel/point_1_2.png",
-    "egg3": "res://assets/pixel/point_1_3.png",
-    "egg4": "res://assets/pixel/point_1_4.png",
-    "egg5": "res://assets/pixel/point_1_5.png",
+    "egg1": "res://assets/pixel/egg_1.png",
+    "egg2": "res://assets/pixel/egg_2.png",
+    "egg3": "res://assets/pixel/egg_3.png",
+    "egg4": "res://assets/pixel/egg_4.png",
+    "egg5": "res://assets/pixel/egg_5.png",
 }
 const PIXEL_FRAMES := 32
 const PIXEL_FPS := 8.0
