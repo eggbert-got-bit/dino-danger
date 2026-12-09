@@ -20,8 +20,8 @@ function egg(o, cx, cy, rx, ry, rot, kind, seed) {
   for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) for (let x = Math.floor(cx - rx - 3); x <= Math.ceil(cx + rx + 3); x++) {
     const X = x - cx, Y = y - cy, u = X * cs + Y * sn, v = -X * sn + Y * cs, k = 1 + .2 * (v / ry), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
     if (d > 1) continue;
-    let lum = -(nx * .5 + ny * .72); if (ny > .45 && nx > .05) lum += .3; if (d > .8) lum -= .3 * (d - .8) / .2;
-    const ti = Math.max(0, Math.min(4, (.8 - lum) * 3.1)), fr = ti - Math.floor(ti), chk = (x + y) % 2 === 0;
+    let lum = -(nx * .5 + ny * .72); lum *= .8; if (d > .8) lum -= .3 * (d - .8) / .2;
+    const ti = Math.max(0, Math.min(4, (.95 - lum) * 2.35 + .35)), fr = ti - Math.floor(ti), chk = (x + y) % 2 === 0;
     let tone = Math.floor(ti); if (chk && fr > .8) tone++; else if (chk && fr < .2) tone--; tone = Math.max(0, Math.min(4, tone));
     let c = 't' + tone;
     const iu = Math.floor(u + 20), iv = Math.floor(v + 20);
@@ -35,7 +35,7 @@ function egg(o, cx, cy, rx, ry, rot, kind, seed) {
   const ring = []; for (const q of mask) { const [x, y] = q.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!mask.has((x + dx) + ',' + (y + dy))) ring.push([x + dx, y + dy]); } for (const [x, y] of ring) o.px(x, y, 'K');
   for (const q of mask) { const [x, y] = q.split(',').map(Number); if (o.g[y][x] === 'K') continue; }
   const hx = -.4 * rx, hy = -.48 * ry, sx = cx + hx * cs - hy * sn, sy = cy + hx * sn + hy * cs;
-  o.px(sx, sy, 'W'); o.px(sx + 1, sy, 'W'); o.px(sx, sy + 1, 'W'); o.px(sx - 1, sy + 1, 't0');
+  o.px(sx, sy, 't0'); o.px(sx + 1, sy, 't0');
 }
 function nestBack(o) { for (let y = 40; y <= 58; y++) for (let x = 8; x <= 62; x++) { const dx = (x - 35) / 26, dy = (y - 51) / 7.5; if (dx * dx + dy * dy <= 1) o.px(x, y, y < 50 && (x * 3 + y * 5) % 11 === 0 ? 'B' : 'D'); }
   for (let x = 10; x <= 60; x++) { const k = (x - 35) / 25; if (Math.abs(k) > 1) continue; const yy = 51 - 7 * Math.sqrt(1 - k * k); o.px(x, yy, 'h'); o.px(x, yy + 1, (x * 5) % 3 ? 'B' : 'b2'); } }
