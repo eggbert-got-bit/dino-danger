@@ -100,7 +100,7 @@ function storm(f = 0) {
       let c = y < yBase - 9 ? cols[0] : y < yBase - 3 ? cols[1] : cols[2];
       if ((x * 3 + y * 7) % 13 === 0 && y > 1) c = cols[1];
       if (top) c = cols[2];
-      if (fl && !bel && (x + y) % 2 === 0) c = cols[2] === 'c3' ? 'c4' : 'd3';
+      if (fl && !bel && (x * 7 + y * 3) % 5 === 0) c = cols[2] === 'c3' ? 'c4' : 'd3';
       if (bel) c = belly[0]; else if (bel2 && (x + y) % 2 === 0) c = belly[1];
       o.px(x, y, c);
     }
@@ -108,7 +108,7 @@ function storm(f = 0) {
   layer(13, 1, 6, ['c1', 'c2', 'c3'], ['c3', 'c3', 'c3'], 3);
   layer(9, 2, 7, ['d0', 'd1', 'd2'], ['w', 'wo', 'w'], 0);
   // far silhouette ridge + near hills
-  for (let x = 0; x < W; x++) { const y = Math.round(47 - 4 * Math.sin(x / 7 + 1) - 2 * Math.sin(x / 3.1)); for (let yy = y; yy < 56; yy++) o.px(x, yy, 'E'); }
+  for (let x = 0; x < W; x++) { const y = Math.round(47 - 4 * Math.sin(x / 7 + 1) - 2 * Math.sin(x / 3.1)); for (let yy = y; yy < 56; yy++) o.px(x, yy, yy === y ? (x % 2 ? 'wo' : 'E') : 'E'); }
   // meteors
   const C = { head: ['O', 'Y', 'W'], trail: ['Y', 'O', 'R'], dust: 'a', flash: 'W' };
   const hits = shower(o, f, { n: 8, rmin: 1, rmax: 4, slope: -.3, x0: 20, xspan: 70, len: 11, ground: [53, 55, 52, 56], C });
@@ -117,7 +117,7 @@ function storm(f = 0) {
     const t = (f - f0 + N) % N; if (t > 2) return;
     let x = bx, y = 12; const pts = [];
     for (let i = 0; y < 52; i++) { const j = Math.floor(rnd(i + f0, 5) * 5) - 2, nx = x + j; pts.push([x, y, nx]); x = nx; y += 2; }
-    pts.forEach(([x0, y0, nx], i) => { if (t < 2) { o.px(x0 - 1, y0, 'Y'); o.px(x0 + 2, y0, 'Y'); } dline(o, x0, y0, nx, y0 + 2, 'W'); dline(o, x0 + 1, y0, nx + 1, y0 + 2, 'W'); if (i % 6 === 5 && t < 2) dline(o, nx, y0 + 2, nx + (i % 2 ? 7 : -7), y0 + 9, 'Y'); });
+    pts.forEach(([x0, y0, nx], i) => { if (t < 2) { o.px(x0 - 1, y0, 'Y'); o.px(x0 + 2, y0, 'Y'); } dline(o, x0, y0, nx, y0 + 2, 'W'); if (t < 1) dline(o, x0 + 1, y0, nx + 1, y0 + 2, 'W'); if (i % 6 === 5 && t < 2) dline(o, nx, y0 + 2, nx + (i % 2 ? 7 : -7), y0 + 9, 'Y'); });
   });
   // ground: scorched earth with glowing cracks, silhouette ferns + boulders
   o.rect(0, 52, W - 1, H - 1, 'F'); for (let x = 0; x < W; x += 3) o.px(x, 52, 'E'); for (let x = 1; x < W; x += 5) o.px(x, 55, 'E');

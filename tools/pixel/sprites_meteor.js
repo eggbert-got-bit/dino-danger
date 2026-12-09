@@ -22,6 +22,7 @@ function fireball(o, x, y, r, vx, vy, len, C) {
     if (w < .9) o.px(cx, cy, col); else o.disc(cx, cy, Math.round(w), col);
   }
   o.disc(x, y, r, C.head[0]); if (r >= 2) o.disc(x, y, r - 1, C.head[1]); o.px(x, y, C.head[2]);
+  if (r >= 2) { o.px(x - vx, y - vy, C.head[2]); o.px(x + vx * r, y + vy * r, C.trail[2]); o.px(x + vx * (r - 1) + 1, y + vy * (r - 1), C.trail[2]); }
   if (r >= 3) { o.px(x - vx * 1.5 + 1, y - vy * 1.5, C.trail[2]); o.px(x + 1, y - 1, C.head[2]); }
 }
 // shower of meteors on diagonal lanes. Big = near = fast, small = far = slow (parallax).
