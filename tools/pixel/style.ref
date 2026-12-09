@@ -1,0 +1,57 @@
+# Dino Danger: card art style reference
+
+Applies to every card in the set. Reference card: Volcano, scene A "a_hd" (sunny day).
+Source: tools/pixel/sprites_hd.js (function sA). Renderer: scripts/card_art.gd.
+
+## 1. Direction (decided with the user)
+- Hand-drawn, ANIMATED pixel art. Procedural (Node.js), no external art packs.
+- Audience: kids on a projector -> big readable shapes, saturated colour, clear silhouette, no fine detail that disappears at 3x scale.
+- Same layout for every card, recoloured per card type (+1..+5 points, Volcano, Meteor Storm, Change Points, Rare).
+- NOT wanted (user rejected): dinosaurs in the scene, sun rays, smoke that stays in a blob, flat "box lid" shapes, anything that pops in/out of nowhere.
+
+## 2. Format
+- Frame: 70x64 px (HD). Original low-res set is 35x32 (sprites.js).
+- 32 frames per loop, 8 fps (= 4 s loop). Every moving thing must be periodic over 32 frames so the loop is seamless (use (f/N)*TAU, never random per frame).
+- Sprite sheet: frames side by side in ONE png, assets/pixel/<card>_<variant>.png, opaque background baked in.
+- Godot: CardArt (Control) draws the sheet via draw_texture_rect_region, texture_filter NEAREST, integer scale = floor(min(size.x/frame_w, size.y/frame_h)) (min 1), centred, with a 4 px outline rect in the card's foreground colour. Falls back to the old line art if the sheet is missing.
+- Constants in card_art.gd: PIXEL_FRAMES=32, PIXEL_FPS=8.0, VOLCANO_VARIANT="a_hd".
+
+## 3. Pipeline
+1. Edit tools/pixel/sprites_hd.js (grid of palette letters per frame; PAL maps letter -> hex).
+2. node tools/pixel/export.js hd        -> assets/pixel/*.png sheets
+3. node tools/pixel/gif.js <out.gif> hd  (ONLY=<sprite idx>, SCALE=<n>, SHEET=1 + frame numbers = contact sheet of stills). Preview GIFs open in Cursor with `cursor <file>`.
+4. Godot --headless --path . --import, then --script res://tools/selftest.gd (must print SELFTEST OK).
+5. To see it ON the card: render main.tscn windowed with a script that calls main._start_game(); main._on_letter("A"); main._render_draw({"kind": "hazard","value": 0}, "...", "ended"), grab the viewport 32 times 0.125 s apart, crop the card, quantise to 255 colours, write a GIF.
+Canvas/HTML preview animation did not run, so always verify animation in Godot or a GIF, not the design canvas.
+
+## 4. Drawing methods that worked
+- Layer order: foreground subject first -> outline('K') (dark ring on empty cells touching filled cells) -> background layer drawn with bpx (only onto empty cells): sky, mountains, clouds, smoke, sun halo. This keeps the subject crisp and the backdrop from eating it.
+- Shading: 3-4 tone ramps per material (lit / mid / shade / outline). Light from the upper right; left slope in shade. Highlight on top edge, never a flat fill.
+- Dither only for soft things (sun halo, distant haze, smoke edge, sky bands), checkerboard (x+y)%2.
+- Depth: distant mountains use cool blue-grey (m/n), snow caps, clouds drift slowly (+-1.6 px sine).
+- Lava: rivers flow downhill using ((y - f) % 8 + 8) % 8 < 3 pulses so the glow travels; Y (yellow) core, O (orange), R (red) crust; flecks/embers rise on periodic paths; bombs have a glowing head and a 4-step trail.
+- Smoke (smokeBG): shaded particle plume, puffs grow as they rise, wind bends it to the right and OFF SCREEN (never pooling), feathered dither at the tail, ash flecks.
+- Crater rim: ONE continuous elliptical ring around an oval lava surface. Lit front lip, shaded back wall, lava glow ('w') on the inner edge of the rock, small bubbles popping on the surface. No dark bar across the middle, no two separate mounds.
+- Birds (life in the scene): max 2, three sprite sizes (11x5, 7x3, 5x2), size changes with distance: one flies away (shrinks), one approaches (grows), height shifts with distance. Always fully drawn; never masked by sun or smoke (masking made them pop in/out).
+- Sun: filled disc, 2-tone shading, dither halo, NO rays.
+- Ground: layered strips with grass tufts, small flowers, rocks, a bone as the one easter-egg prop.
+
+## 5. Iteration habits that improved the result
+- Zoomed crops (18x) of the problem area, two frames side by side, before and after each change.
+- Full-frame contact sheet of 2-4 frames to judge the whole picture.
+- Change one thing per pass; look; keep or revert.
+- Fix my own layer-order bugs by snapshotting cells and restoring (e.g. pool rows overwritten by ground).
+- Check the card in the real game at real size (3x in a 220 px slot): small details (birds, bombs) read tiny, so keep silhouettes bold.
+
+## 6. Checklist for each new card
+- [ ] Same 70x64, 32 frames, 8 fps, seamless loop
+- [ ] Same layout: main subject centred on the lower two thirds, sky/background above, ground strip at the bottom, props at the edges
+- [ ] Palette recoloured to the card's colours (see main.gd _card_info: bg / fg per card)
+- [ ] Outline K around the subject, background drawn behind it with bpx
+- [ ] One clear motion on the subject + 1-2 gentle ambient motions (clouds, birds, embers)
+- [ ] Nothing pops in or out (everything enters and exits off frame)
+- [ ] No dinosaurs, no sun rays, no flat blocky shapes
+- [ ] Looks right at 3x on the real card; selftest passes
+
+## 7. Cards still to do
+Meteor Storm, Rare Card, +1..+5 point cards, Change Points. Volcano scene B (night, "b_hd") also exists but is not the in-game variant.

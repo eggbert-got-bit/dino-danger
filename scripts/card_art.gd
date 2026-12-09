@@ -2,12 +2,53 @@ class_name CardArt
 extends Control
 ## Line-art icons for the Dino Island cards, drawn in code (100x100 space).
 
+## Pixel-art volcano: "a"/"b"/"c"/"d" are 35x32; "a_hd" sunny day and "b_hd" night eruption are 70x64.
+const VOLCANO_VARIANT := "a_hd"
+const PIXEL_FRAMES := 32
+const PIXEL_FPS := 8.0
+
 var kind: String = "egg"
 var color: Color = Color.WHITE
 var line_width: float = 5.0
 
+var _sheet: Texture2D = null
+var _frame_w: int = 0
+var _frame: int = 0
+var _clock: float = 0.0
+
+
+func _ready() -> void:
+    if kind == "volcano":
+        _sheet = load("res://assets/pixel/volcano_%s.png" % VOLCANO_VARIANT) as Texture2D
+        if _sheet != null:
+            _frame_w = _sheet.get_width() / PIXEL_FRAMES
+            texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+            set_process(true)
+            return
+    set_process(false)
+
+
+func _process(delta: float) -> void:
+    _clock += delta
+    var f := int(_clock * PIXEL_FPS) % PIXEL_FRAMES
+    if f != _frame:
+        _frame = f
+        queue_redraw()
+
+
+func _draw_pixel_frame() -> void:
+    var fh := _sheet.get_height()
+    var scale := maxf(1.0, floorf(minf(size.x / _frame_w, size.y / fh)))
+    var dest := Vector2(_frame_w, fh) * scale
+    var pos := ((size - dest) * 0.5).floor()
+    draw_texture_rect_region(_sheet, Rect2(pos, dest), Rect2(_frame * _frame_w, 0, _frame_w, fh))
+    draw_rect(Rect2(pos, dest), color, false, 4.0)
+
 
 func _draw() -> void:
+    if _sheet != null:
+        _draw_pixel_frame()
+        return
     var s := minf(size.x, size.y) / 100.0
     var off := (size - Vector2(100, 100) * s) * 0.5
     var w := line_width * s
