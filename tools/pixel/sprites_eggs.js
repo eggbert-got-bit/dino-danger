@@ -16,32 +16,37 @@ function disc(o, cx, cy, r, c, set = 'px') { for (let y = -r; y <= r; y++) for (
 
 // one egg: rotated shading + pattern (kind 0 speckles, 1 band, 2 big spots, 3 two-tone cap, 4 scales)
 const EGGCACHE = {};
+// Egg texture drawn once in local coords (so it never shimmers): clean cel shading, then a pattern.
+// kinds: 0 speckled, 1 zigzag band, 2 big spots, 3 scalloped cap, 4 scales, 5 curved stripes
 function eggCells(rx, ry, kind, seed) {
   const key = [rx, ry, kind, seed].join(); if (EGGCACHE[key]) return EGGCACHE[key];
-  const cells = [];
-    for (let y = -Math.ceil(ry) - 2; y <= Math.ceil(ry) + 2; y++) for (let x = -Math.ceil(rx) - 3; x <= Math.ceil(rx) + 3; x++) {
-    const u = x, v = y, k = 1 + .2 * (v / ry), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
+  const cells = [], lean = (rnd(seed, 9) - .5) * .12;
+  for (let y = -Math.ceil(ry) - 2; y <= Math.ceil(ry) + 2; y++) for (let x = -Math.ceil(rx) - 3; x <= Math.ceil(rx) + 3; x++) {
+    const v = y, u = x, k = 1 + .2 * (v / ry) + lean * (v / ry) * (u / rx), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
     if (d > 1) continue;
-    let lum = -(nx * .5 + ny * .72); lum *= .8; if (d > .8) lum -= .3 * (d - .8) / .2;
-    const ti = Math.max(0, Math.min(4, (.95 - lum) * 2.35 + .35)), fr = ti - Math.floor(ti), chk = (x + y + 100) % 2 === 0;
-    let tone = Math.floor(ti); if (chk && fr > .8) tone++; else if (chk && fr < .2) tone--; tone = Math.max(0, Math.min(4, tone));
-    let c = 't' + tone;
-    const iu = Math.floor(u + 20), iv = Math.floor(v + 20);
-    if (kind === 0) { const h = rnd(iu * 7 + seed, iv * 3 + 1); if (h > .9) c = 't' + Math.min(4, tone + 2); else if (h < .035 && tone < 3) c = 'x0'; }
-    else if (kind === 1) { const s = v + ry * .08 + 1.5 * Math.sin(u * .95 + seed); if (Math.abs(s) < ry * .17) c = tone <= 2 ? 'x0' : 'x1'; else if (Math.abs(s) < ry * .17 + 1.2 && tone < 4 && chk) c = 't' + (tone + 1); }
-    else if (kind === 2) { for (const [sx, sy, sr] of [[-.38, -.3, .24], [.34, .08, .22], [-.08, .55, .2], [.32, -.55, .13]]) { const q = ((nx - sx) / sr) ** 2 + ((ny - sy) / sr) ** 2; if (q < 1) c = q < .35 ? 'x1' : 't' + Math.min(4, tone + 2); } }
-    else if (kind === 3) { const cap = v < -ry * .22 + 1.4 * Math.sin(u * 1.1 + seed); if (cap) c = tone <= 2 ? 'x0' : 'x1'; else if (v < -ry * .22 + 3 && (iu % 2 === 0) && v > -ry * .22 + 1.4 * Math.sin(u * 1.1 + seed)) c = 't' + Math.min(4, tone + 1); }
-    else { const a = Math.round(u + v), b = Math.round(u - v); if ((a % 4 === 0 || b % 4 === 0) && tone < 4) c = 't' + (tone + 1); else if (a % 4 === 2 && b % 4 === 2 && tone < 2) c = 't0'; }
+    const lum = -(nx * .5 + ny * .7);
+    let tone = lum > .5 ? 0 : lum > .1 ? 1 : lum > -.32 ? 2 : 3;
+    if ((x + y + 100) % 2 === 0) { if (Math.abs(lum - .1) < .06) tone = tone === 1 ? 2 : 1; else if (Math.abs(lum + .32) < .05) tone = tone === 2 ? 3 : 2; }        // one-pixel stipple on the main terminator
+    if (d > .74 && nx * .6 + ny * .5 > .42) tone = Math.min(tone, 2);       // soft bounce light on the lower right
+    if (d > .86 && lum < -.1) tone = 3;                                      // shadow rim
+    const iu = u + 30, iv = v + 30, acc = (t) => (t <= 1 ? "x0" : t === 2 ? "xm" : "x1");
+    let c = "t" + tone;
+    if (kind === 0) { const h = rnd(iu * 5 + seed, iv * 3 + 1); if (h > .92) c = "t" + Math.min(3, tone + 1); else if (h < .03 && tone < 3) c = acc(tone); const h2 = rnd(Math.floor(iu / 2) + seed * 3, Math.floor(iv / 2) + 7); if (h2 > .9 && tone < 3) c = "t" + Math.min(3, tone + 1); }
+    else if (kind === 1) { const s0 = v + ry * .1 + 1.6 * Math.sin(u * 1.0 + seed), w = ry * .17; if (Math.abs(s0) < w) c = acc(tone); else if (Math.abs(s0) < w + 1.1 && tone < 3) c = "t" + (tone + 1); }
+    else if (kind === 2) { for (const [sx, sy, sr] of [[-.38, -.28, .26], [.36, .1, .23], [-.06, .55, .2], [.3, -.55, .14]]) { const q = ((nx - sx) / sr) ** 2 + ((ny - sy) / sr) ** 2; if (q < 1) c = q < .5 ? acc(tone) : "t" + Math.min(3, tone + 1); } }
+    else if (kind === 3) { const edge = -ry * .2 + 1.5 * Math.sin(u * 1.2 + seed); if (v < edge) c = acc(tone); else if (v < edge + 1.2 && tone < 3) c = "t" + (tone + 1); }
+    else if (kind === 4) { const row = Math.floor((v + 40) / 3), off = (row % 2) * 2, lu = ((u + 40 + off) % 5 + 5) % 5, lv = ((v + 40) % 3 + 3) % 3; if (((lv === 2 && lu >= 1 && lu <= 3) || (lv === 1 && (lu === 0 || lu === 4))) && tone < 3) c = "t" + (tone + 1); else if (lv === 0 && lu === 2 && tone < 2) c = "t0"; }
+    else { const w = Math.floor(nx * 3.2 + 8 + ny * ny * 1.4 * Math.sign(nx || 1)), st = ((w % 2) + 2) % 2 === 0; if (st && Math.abs(ny) < .8) c = acc(tone); }
     cells.push([x, y, c]);
   }
-  const hx = Math.round(-.4 * rx), hy = Math.round(-.48 * ry); for (const c of cells) if ((c[0] === hx || c[0] === hx + 1) && c[1] === hy) c[2] = 't0';
   return (EGGCACHE[key] = cells);
 }
-// stamp the cached egg with an integer row-shear (sh px at the top, -sh at the bottom): texture never re-samples, so nothing shimmers
+// stamp the cached egg with an integer row-shear; draws a contact shadow on the nest and a dark edge only where it overlaps something
 function egg(o, cx, cy, rx, ry, sh, kind, seed) {
+  for (let y = cy + ry - 3; y <= cy + ry + 2; y++) for (let x = cx - rx; x <= cx + rx + 3; x++) { const dx = (x - cx - 2) / (rx * 1.05), dy = (y - cy - ry + 1) / 3.2; if (dx * dx + dy * dy <= 1 && "DBhb2".split(" ").length && ['D', 'B', 'h', 'b2'].includes(o.g[y] && o.g[y][x])) o.px(x, y, 'D2'); }
   const cells = eggCells(rx, ry, kind, seed), mask = new Set();
-  for (const [x, y, c] of cells) { const dx = Math.round(-sh * y / ry); o.px(cx + x + dx, cy + y, c); mask.add((cx + x + dx) + ',' + (cy + y)); }
-  const ring = []; for (const q of mask) { const [x, y] = q.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!mask.has((x + dx) + ',' + (y + dy))) ring.push([x + dx, y + dy]); } for (const [x, y] of ring) o.px(x, y, 'K');
+  for (const [x, y, c] of cells) { const dx = Math.round(-sh * y / ry); o.px(cx + x + dx, cy + y, c); mask.add((cx + x + dx) + "," + (cy + y)); }
+  for (const q of mask) { const [x, y] = q.split(",").map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!mask.has(X + "," + Y) && o.g[Y] && o.g[Y][X] !== "." && o.g[Y][X] !== "K") o.g[Y][X] = "K"; } }
 }
 function nestBack(o) { for (let y = 40; y <= 58; y++) for (let x = 8; x <= 62; x++) { const dx = (x - 35) / 26, dy = (y - 51) / 7.5; if (dx * dx + dy * dy <= 1) o.px(x, y, y < 50 && (x * 3 + y * 5) % 11 === 0 ? 'B' : 'D'); }
   for (let x = 10; x <= 60; x++) { const k = (x - 35) / 25; if (Math.abs(k) > 1) continue; const yy = 51 - 7 * Math.sqrt(1 - k * k); o.px(x, yy, 'h'); o.px(x, yy + 1, (x * 5) % 3 ? 'B' : 'b2'); } }
@@ -60,10 +65,10 @@ function palm(o, x, yb, h, lean, f, ph) { const sw = Math.sin(f / N * TAU + ph);
 function scene(n, f) {
   const o = mk(), L = LAY[n], bigR = L.length;
   nestBack(o);
-  const KINDS = [0, 1, 2, 3, 4];
+  const KINDS = [0, 1, 2, 3, 4, 5];
   L.map((e, i) => ({ e, i })).sort((p, q) => p.e[1] - q.e[1] || p.e[0] - q.e[0]).forEach(({ e: [cx, cy, rx, ry], i }) => {
     const ph = f + i * 7, hopT = ph % 32, hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, sh = hopT < 6 ? 0 : Math.round(1.4 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .6));
-    egg(o, cx, cy - hop, rx, ry, sh, KINDS[(i + n) % 5], i * 3 + n);
+    egg(o, cx, cy - hop, rx, ry, sh, KINDS[(i + n * 2) % 6], i * 3 + n);
   });
   nestFront(o);
   o.outline('K');
@@ -100,6 +105,7 @@ const TIERS = [
   { t: ['#fff6b0', '#ffd84a', '#f0a81c', '#c27412', '#7a4510'], x: ['#fff2c0', '#d9962a'], sky: ['#ffe27a', '#ffeb9c', '#fff3bd', '#fffbe0'] },
 ];
 const COMMON = { K: '#2b1a10', W: '#fffbe8', Y: '#ffd23f', h: '#d9a95f', b2: '#b5803f', B: '#8a5a2e', D: '#4a2e1a', T: '#4caf50', t: '#2e7d32', l: '#9be37d', U: '#f6f2f6', S: '#e0d8e0', cg: '#c4bccc', pT: '#2f8a3c', pt: '#1f6a30', pD: '#5a3a1c', m0: '#8fb4d8', m1: '#4a74a4', m2: '#6a92bf', sm: '#9a9098', sm2: '#c4bccc', sun: '#ffe27a', sun2: '#fff6c0' };
+const mix = (a, b) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 const PAL = [], sprites = [], names = [];
-for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
+for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], xm: mix(T.x[0], T.x[1]), D2: '#2e1a0e', x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
 module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_' };
