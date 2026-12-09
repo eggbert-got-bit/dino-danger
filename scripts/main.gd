@@ -1,5 +1,5 @@
 extends Control
-## Fossil Dash: Dino Island review game. All UI is built in code.
+## Dino Danger: Dino Island review game. All UI is built in code.
 
 const BG := Color("10261a")
 const PANEL := Color("1a3d28")
@@ -156,7 +156,7 @@ func show_setup() -> void:
     box.add_theme_constant_override("separation", 22)
     _screen.add_child(box)
 
-    box.add_child(_label("FOSSIL DASH", 120, ACCENT, true))
+    box.add_child(_label("DINO DANGER", 120, ACCENT, true))
     box.add_child(_label("Dino Island review game", 36))
 
     var count_row := HBoxContainer.new()

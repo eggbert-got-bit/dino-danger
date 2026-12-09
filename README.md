@@ -1,4 +1,4 @@
-# Fossil Dash (Dino Island review game)
+# Dino Danger (Dino Island review game)
 
 Godot 4 remake of a PowerPoint review game. Pick a letter, answer the question, then draw cards for points.
 
