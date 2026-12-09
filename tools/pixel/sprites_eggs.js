@@ -15,13 +15,15 @@ function line(o, x0, y0, x1, y1, c) { const n = Math.max(Math.abs(x1 - x0), Math
 function disc(o, cx, cy, r, c, set = 'px') { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) o[set](cx + x, cy + y, c); }
 
 // one egg: rotated shading + pattern (kind 0 speckles, 1 band, 2 big spots, 3 two-tone cap, 4 scales)
-function egg(o, cx, cy, rx, ry, rot, kind, seed) {
-  const cs = Math.cos(rot), sn = Math.sin(rot), mask = new Set();
-  for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) for (let x = Math.floor(cx - rx - 3); x <= Math.ceil(cx + rx + 3); x++) {
-    const X = x - cx, Y = y - cy, u = X * cs + Y * sn, v = -X * sn + Y * cs, k = 1 + .2 * (v / ry), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
+const EGGCACHE = {};
+function eggCells(rx, ry, kind, seed) {
+  const key = [rx, ry, kind, seed].join(); if (EGGCACHE[key]) return EGGCACHE[key];
+  const cells = [];
+    for (let y = -Math.ceil(ry) - 2; y <= Math.ceil(ry) + 2; y++) for (let x = -Math.ceil(rx) - 3; x <= Math.ceil(rx) + 3; x++) {
+    const u = x, v = y, k = 1 + .2 * (v / ry), nx = u / (rx * k), ny = v / ry, d = nx * nx + ny * ny;
     if (d > 1) continue;
     let lum = -(nx * .5 + ny * .72); lum *= .8; if (d > .8) lum -= .3 * (d - .8) / .2;
-    const ti = Math.max(0, Math.min(4, (.95 - lum) * 2.35 + .35)), fr = ti - Math.floor(ti), chk = (x + y) % 2 === 0;
+    const ti = Math.max(0, Math.min(4, (.95 - lum) * 2.35 + .35)), fr = ti - Math.floor(ti), chk = (x + y + 100) % 2 === 0;
     let tone = Math.floor(ti); if (chk && fr > .8) tone++; else if (chk && fr < .2) tone--; tone = Math.max(0, Math.min(4, tone));
     let c = 't' + tone;
     const iu = Math.floor(u + 20), iv = Math.floor(v + 20);
@@ -30,12 +32,16 @@ function egg(o, cx, cy, rx, ry, rot, kind, seed) {
     else if (kind === 2) { for (const [sx, sy, sr] of [[-.38, -.3, .24], [.34, .08, .22], [-.08, .55, .2], [.32, -.55, .13]]) { const q = ((nx - sx) / sr) ** 2 + ((ny - sy) / sr) ** 2; if (q < 1) c = q < .35 ? 'x1' : 't' + Math.min(4, tone + 2); } }
     else if (kind === 3) { const cap = v < -ry * .22 + 1.4 * Math.sin(u * 1.1 + seed); if (cap) c = tone <= 2 ? 'x0' : 'x1'; else if (v < -ry * .22 + 3 && (iu % 2 === 0) && v > -ry * .22 + 1.4 * Math.sin(u * 1.1 + seed)) c = 't' + Math.min(4, tone + 1); }
     else { const a = Math.round(u + v), b = Math.round(u - v); if ((a % 4 === 0 || b % 4 === 0) && tone < 4) c = 't' + (tone + 1); else if (a % 4 === 2 && b % 4 === 2 && tone < 2) c = 't0'; }
-    o.px(x, y, c); mask.add(x + ',' + y);
+    cells.push([x, y, c]);
   }
+  const hx = Math.round(-.4 * rx), hy = Math.round(-.48 * ry); for (const c of cells) if ((c[0] === hx || c[0] === hx + 1) && c[1] === hy) c[2] = 't0';
+  return (EGGCACHE[key] = cells);
+}
+// stamp the cached egg with an integer row-shear (sh px at the top, -sh at the bottom): texture never re-samples, so nothing shimmers
+function egg(o, cx, cy, rx, ry, sh, kind, seed) {
+  const cells = eggCells(rx, ry, kind, seed), mask = new Set();
+  for (const [x, y, c] of cells) { const dx = Math.round(-sh * y / ry); o.px(cx + x + dx, cy + y, c); mask.add((cx + x + dx) + ',' + (cy + y)); }
   const ring = []; for (const q of mask) { const [x, y] = q.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!mask.has((x + dx) + ',' + (y + dy))) ring.push([x + dx, y + dy]); } for (const [x, y] of ring) o.px(x, y, 'K');
-  for (const q of mask) { const [x, y] = q.split(',').map(Number); if (o.g[y][x] === 'K') continue; }
-  const hx = -.4 * rx, hy = -.48 * ry, sx = cx + hx * cs - hy * sn, sy = cy + hx * sn + hy * cs;
-  o.px(sx, sy, 't0'); o.px(sx + 1, sy, 't0');
 }
 function nestBack(o) { for (let y = 40; y <= 58; y++) for (let x = 8; x <= 62; x++) { const dx = (x - 35) / 26, dy = (y - 51) / 7.5; if (dx * dx + dy * dy <= 1) o.px(x, y, y < 50 && (x * 3 + y * 5) % 11 === 0 ? 'B' : 'D'); }
   for (let x = 10; x <= 60; x++) { const k = (x - 35) / 25; if (Math.abs(k) > 1) continue; const yy = 51 - 7 * Math.sqrt(1 - k * k); o.px(x, yy, 'h'); o.px(x, yy + 1, (x * 5) % 3 ? 'B' : 'b2'); } }
@@ -56,8 +62,8 @@ function scene(n, f) {
   nestBack(o);
   const KINDS = [0, 1, 2, 3, 4];
   L.map((e, i) => ({ e, i })).sort((p, q) => p.e[1] - q.e[1] || p.e[0] - q.e[0]).forEach(({ e: [cx, cy, rx, ry], i }) => {
-    const ph = f + i * 7, hopT = (ph % 32), hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, rot = (hopT < 6 ? 0 : 1) * .12 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .55) + .02 * Math.sin(f / N * TAU + i);
-    egg(o, cx, cy - hop, rx, ry, hopT >= 6 && hopT < 12 ? rot * 1.4 : rot, KINDS[(i + n) % 5], i * 3 + n);
+    const ph = f + i * 7, hopT = ph % 32, hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, sh = hopT < 6 ? 0 : Math.round(1.4 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .6));
+    egg(o, cx, cy - hop, rx, ry, sh, KINDS[(i + n) % 5], i * 3 + n);
   });
   nestFront(o);
   o.outline('K');
