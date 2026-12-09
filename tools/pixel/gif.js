@@ -1,9 +1,9 @@
 // Preview GIF. node tools/pixel/gif.js <out.gif> [hd] [frame ...]   (no frames = whole loop)
 const fs = require("fs");
-const hd = ["hd", "meteor", "meteor5"].includes(process.argv[3]);
-const lib = require(process.argv[3] === "meteor5" ? "./sprites_meteor5.js" : process.argv[3] === "meteor" ? "./sprites_meteor.js" : hd ? "./sprites_hd.js" : "./sprites.js");
+const hd = ["hd", "meteor", "meteor5", "point"].includes(process.argv[3]);
+const lib = require(process.argv[3] === "point" ? "./sprites_point.js" : process.argv[3] === "meteor5" ? "./sprites_meteor5.js" : process.argv[3] === "meteor" ? "./sprites_meteor.js" : hd ? "./sprites_hd.js" : "./sprites.js");
 const { W, H, N } = lib;
-const pick = process.env.ONLY === undefined ? lib.sprites.map((_, i) => i) : [Number(process.env.ONLY)];
+const pick = process.env.PICK ? process.env.PICK.split(",").map(Number) : process.env.ONLY === undefined ? lib.sprites.map((_, i) => i) : [Number(process.env.ONLY)];
 let sprites = pick.map((i) => lib.sprites[i]), PAL = pick.map((i) => lib.PAL[i]);
 const only = process.argv.slice(hd ? 4 : 3).map(Number).filter((n) => !isNaN(n));
 if (process.env.SHEET) { const base = sprites[0], pal0 = PAL[0], fl = only.slice(); sprites = fl.map((fr) => () => base(fr)); PAL = fl.map(() => pal0); only.length = 0; only.push(0); }

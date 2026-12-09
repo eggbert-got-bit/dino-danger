@@ -339,7 +339,7 @@ func _show_question(letter: String, q: Dictionary) -> void:
 func _card_info(card: Dictionary) -> Dictionary:
     match card["kind"]:
         "point":
-            return {"name": "+%d Points" % card["value"], "art": "egg", "bg": ACCENT, "fg": DARK, "rule": "Keep the points, or draw again for more."}
+            return {"name": "+%d Points" % card["value"], "art": "egg%d" % card["value"] if card["value"] <= 5 else "egg", "bg": ACCENT, "fg": DARK, "rule": "Keep the points, or draw again for more."}
         "hazard":
             return {"name": "VOLCANO!", "art": "volcano", "bg": HAZARD_BG, "fg": Color.WHITE, "rule": "Your team loses all points and the turn ends."}
         "all":

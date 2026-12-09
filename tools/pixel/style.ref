@@ -55,3 +55,8 @@ Canvas/HTML preview animation did not run, so always verify animation in Godot o
 
 ## 7. Cards still to do
 Meteor Storm, Rare Card, +1..+5 point cards, Change Points. Volcano scene B (night, "b_hd") also exists but is not the in-game variant.
+
+## 8. Point cards (decided)
+- +1..+5: eggs in a nest, one egg per point, one colour per value (green, blue, purple, orange, gold; gold egg in the +5 nest). Sheets: assets/pixel/point_1_<n>.png, source tools/pixel/sprites_point.js (variant 1). Wired via PIXEL_SHEETS keys egg1..egg5 in card_art.gd; main.gd maps value <= 5 to "egg<value>".
+- 6..10 (special cards): treasure chest line, each step more grand than the last (planned, not built). Until built they fall back to the old line-art egg.
+- Other point-card concepts that were built but not chosen: treasure (shell, coins, gem, chest, crown), fossils, growing plants (variants 2-4 in sprites_point.js).
