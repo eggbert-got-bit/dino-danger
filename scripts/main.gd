@@ -1,291 +1,139 @@
 extends Control
-## Dino Danger: Dino Island review game. All UI is built in code.
-
-const BG := Color("10261a")
-const PANEL := Color("1a3d28")
-const TILE := Color("2c5e3f")
-const TEXT := Color("ecffe9")
-const ACCENT := Color("a3e635")
-const DARK := Color("10200a")
-const HAZARD_BG := Color("7c2d12")
-const ALL_BG := Color("fb923c")
-const ALL_FG := Color("1c0f05")
-const RARE_BG := Color("fde047")
-const RARE_FG := Color("2a2403")
-const CHANGE_BG := Color("38bdf8")
-const CHANGE_FG := Color("04202e")
-## Pixel card frames are 100x150 art pixels (see tools/pixel/frame_a.js); the art window is 70x64 at (15,24).
-const CARD_SCALE := 4
-const FRAME_BY_KIND := {"point": "egg", "hazard": "volcano", "all": "meteor", "change": "change", "rare": "rare"}
-const PLAQUE_TEXT := Color("fff3d6")
-const PARCHMENT_TEXT := Color("2a1d14")
+## Dino Danger: Dino Island review game. Root controller switching between UI screens.
 
 var bank := QuestionBank.new()
 var game := GameState.new()
 var ctx := UiContext.new()
-var display_font: Font = null
-var card_font: Font = null
-var team_count: int = 4
-var team_names: Array[String] = ["Team 1", "Team 2", "Team 3", "Team 4", "Team 5", "Team 6"]
 var _screen: Control = null
 var _modal: Control = null
-var _bank_msg: String = ""
 
 
 func _ready() -> void:
-    randomize()
-    if ResourceLoader.exists("res://assets/fonts/Bangers-Regular.ttf"):
-        display_font = load("res://assets/fonts/Bangers-Regular.ttf")
-    if ResourceLoader.exists("res://assets/fonts/Jersey10-Regular.ttf"):
-        card_font = load("res://assets/fonts/Jersey10-Regular.ttf")
-    ctx.game = game
-    ctx.bank = bank
-    ctx.display_font = display_font
-    ctx.card_font = card_font
-    var bg := ColorRect.new()
-    bg.color = BG
-    bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-    add_child(bg)
-    _load_default_bank()
-    show_setup()
+	randomize()
+	if ResourceLoader.exists("res://assets/fonts/Bangers-Regular.ttf"):
+		ctx.display_font = load("res://assets/fonts/Bangers-Regular.ttf")
+	if ResourceLoader.exists("res://assets/fonts/Jersey10-Regular.ttf"):
+		ctx.card_font = load("res://assets/fonts/Jersey10-Regular.ttf")
+	ctx.game = game
+	ctx.bank = bank
+	var bg := ColorRect.new()
+	bg.color = UiContext.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	_load_default_bank()
+	show_setup()
 
-
-# ---------------------------------------------------------------- helpers
 
 func _load_default_bank() -> void:
-    # A question_bank.json placed next to the exe wins over the bundled one.
-    var external := OS.get_executable_path().get_base_dir().path_join("question_bank.json")
-    var err := ""
-    if FileAccess.file_exists(external):
-        err = bank.load_file(external)
-        if err == "":
-            return
-    err = bank.load_file("res://data/question_bank.json")
-    if err != "":
-        _bank_msg = err
-        ctx.bank_msg = err
+	# A question_bank.json placed next to the exe wins over the bundled one.
+	var external := OS.get_executable_path().get_base_dir().path_join("question_bank.json")
+	if FileAccess.file_exists(external):
+		if bank.load_file(external) == "":
+			return
+	var err := bank.load_file("res://data/question_bank.json")
+	if err != "":
+		ctx.bank_msg = err
 
 
-func _box(c: Color, radius: int = 16, border: Color = Color.TRANSPARENT, bw: int = 0) -> StyleBoxFlat:
-    var sb := StyleBoxFlat.new()
-    sb.bg_color = c
-    sb.set_corner_radius_all(radius)
-    sb.set_border_width_all(bw)
-    sb.border_color = border
-    sb.content_margin_left = 16
-    sb.content_margin_right = 16
-    sb.content_margin_top = 10
-    sb.content_margin_bottom = 10
-    return sb
+func _set_screen(scr: Control) -> void:
+	_close_modal()
+	if _screen != null:
+		_screen.queue_free()
+	_screen = scr
+	add_child(_screen)
 
 
-func _label(text: String, size: int = 28, color: Color = TEXT, display: bool = false) -> Label:
-    var l := Label.new()
-    l.text = text
-    l.add_theme_font_size_override("font_size", size)
-    l.add_theme_color_override("font_color", color)
-    if display and display_font != null:
-        l.add_theme_font_override("font", display_font)
-    l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    return l
-
-
-func _button(text: String, bg: Color = ACCENT, fg: Color = DARK, size: int = 30, min_size: Vector2 = Vector2(220, 64), display: bool = true) -> Button:
-    var b := Button.new()
-    b.text = text
-    b.custom_minimum_size = min_size
-    b.focus_mode = Control.FOCUS_NONE
-    b.add_theme_font_size_override("font_size", size)
-    if display and display_font != null:
-        b.add_theme_font_override("font", display_font)
-    for key in ["font_color", "font_hover_color", "font_pressed_color"]:
-        b.add_theme_color_override(key, fg)
-    b.add_theme_color_override("font_disabled_color", fg.lerp(bg, 0.6))
-    b.add_theme_stylebox_override("normal", _box(bg))
-    b.add_theme_stylebox_override("hover", _box(bg.lightened(0.15)))
-    b.add_theme_stylebox_override("pressed", _box(bg.darkened(0.2)))
-    b.add_theme_stylebox_override("disabled", _box(bg.darkened(0.55)))
-    return b
-
-
-func _clear_screen() -> void:
-    _close_modal()
-    if _screen != null:
-        _screen.queue_free()
-    _screen = MarginContainer.new()
-    _screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-    for side in ["left", "right", "top", "bottom"]:
-        _screen.add_theme_constant_override("margin_" + side, 32)
-    add_child(_screen)
-
-
-func _open_modal(width: float = 1000.0) -> VBoxContainer:
-    _close_modal()
-    _modal = Control.new()
-    _modal.set_anchors_preset(Control.PRESET_FULL_RECT)
-    var dim := ColorRect.new()
-    dim.color = Color(0, 0, 0, 0.72)
-    dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-    _modal.add_child(dim)
-    var center := CenterContainer.new()
-    center.set_anchors_preset(Control.PRESET_FULL_RECT)
-    _modal.add_child(center)
-    var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(width, 0)
-    panel.add_theme_stylebox_override("panel", _box(PANEL, 28, ACCENT, 4))
-    center.add_child(panel)
-    var margin := MarginContainer.new()
-    for side in ["left", "right", "top", "bottom"]:
-        margin.add_theme_constant_override("margin_" + side, 28)
-    panel.add_child(margin)
-    var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 18)
-    margin.add_child(box)
-    add_child(_modal)
-    return box
+func _set_modal(modal: Control) -> void:
+	_close_modal()
+	_modal = modal
+	add_child(_modal)
 
 
 func _close_modal() -> void:
-    if _modal != null:
-        _modal.queue_free()
-        _modal = null
+	if _modal != null:
+		_modal.queue_free()
+		_modal = null
 
-
-func _row(children: Array, gap: int = 16) -> HBoxContainer:
-    var r := HBoxContainer.new()
-    r.alignment = BoxContainer.ALIGNMENT_CENTER
-    r.add_theme_constant_override("separation", gap)
-    for c in children:
-        r.add_child(c)
-    return r
-
-
-# ----------------------------------------------------------------- setup
 
 func show_setup() -> void:
-    _close_modal()
-    if _screen != null:
-        _screen.queue_free()
-    var scr := SetupScreen.new()
-    scr.setup(ctx)
-    scr.start_pressed.connect(_on_start_game)
-    _screen = scr
-    add_child(_screen)
+	var scr := SetupScreen.new()
+	scr.setup(ctx)
+	scr.start_pressed.connect(_on_start_game)
+	_set_screen(scr)
 
 
 func _on_start_game(names: Array[String]) -> void:
-    game.setup(names, ctx.letter_count)
-    show_board()
+	game.setup(names, ctx.letter_count)
+	show_board()
 
 
 func _start_game() -> void:
-    var names: Array[String] = []
-    for i in ctx.team_count:
-        var n := ctx.team_names[i].strip_edges()
-        names.append(n if n != "" else "Team %d" % (i + 1))
-    _on_start_game(names)
+	var names: Array[String] = []
+	for i in ctx.team_count:
+		var n := ctx.team_names[i].strip_edges()
+		names.append(n if n != "" else "Team %d" % (i + 1))
+	_on_start_game(names)
 
-
-# ----------------------------------------------------------------- board
 
 func show_board() -> void:
-    _close_modal()
-    if _screen != null:
-        _screen.queue_free()
-    var scr := BoardScreen.new()
-    scr.setup(ctx)
-    scr.letter_picked.connect(_on_letter)
-    scr.end_game_pressed.connect(show_results)
-    _screen = scr
-    add_child(_screen)
+	var scr := BoardScreen.new()
+	scr.setup(ctx)
+	scr.letter_picked.connect(_on_letter)
+	scr.end_game_pressed.connect(show_results)
+	_set_screen(scr)
 
 
 func _on_letter(letter: String) -> void:
-    game.used[letter] = true
-    game.pending = 0
-    _show_question(letter, bank.next_question())
-
-
-# -------------------------------------------------------------- question
-
-func _show_question(letter: String, q: Dictionary) -> void:
-    _close_modal()
-    var modal := QuestionModal.new()
-    modal.setup(ctx, letter, q)
-    modal.answered.connect(_on_question_answered)
-    _modal = modal
-    add_child(_modal)
+	game.used[letter] = true
+	game.pending = 0
+	var modal := QuestionModal.new()
+	modal.setup(ctx, letter, bank.next_question())
+	modal.answered.connect(_on_question_answered)
+	_set_modal(modal)
 
 
 func _on_question_answered(correct: bool) -> void:
-    if correct:
-        _render_draw({}, "", "ready")
-    else:
-        _end_turn()
+	if correct:
+		_show_draw()
+	else:
+		_end_turn()
 
-
-# --------------------------------------------------------------- cards
 
 func _show_draw() -> void:
-    _close_modal()
-    var modal := DrawModal.new()
-    modal.setup(ctx)
-    modal.finished.connect(_end_turn)
-    _modal = modal
-    add_child(_modal)
+	var modal := DrawModal.new()
+	modal.setup(ctx)
+	modal.finished.connect(_end_turn)
+	_set_modal(modal)
 
 
 func _render_draw(card: Dictionary, note: String, mode: String) -> void:
-    if not (_modal is DrawModal):
-        _show_draw()
-    (_modal as DrawModal).render_draw(card, note, mode)
+	if not (_modal is DrawModal):
+		_show_draw()
+	(_modal as DrawModal).render_draw(card, note, mode)
 
 
 func _do_draw() -> void:
-    if _modal is DrawModal:
-        (_modal as DrawModal).do_draw()
+	if _modal is DrawModal:
+		(_modal as DrawModal).do_draw()
 
 
 func _reveal_rare() -> void:
-    if _modal is DrawModal:
-        (_modal as DrawModal).reveal_rare()
+	if _modal is DrawModal:
+		(_modal as DrawModal).reveal_rare()
 
 
 func _end_turn() -> void:
-    _close_modal()
-    if game.letters_left() == 0:
-        show_results()
-        return
-    game.next_turn()
-    show_board()
+	_close_modal()
+	if game.letters_left() == 0:
+		show_results()
+		return
+	game.next_turn()
+	show_board()
 
-
-# --------------------------------------------------------------- results
 
 func show_results() -> void:
-    _clear_screen()
-    var box := VBoxContainer.new()
-    box.alignment = BoxContainer.ALIGNMENT_CENTER
-    box.add_theme_constant_override("separation", 18)
-    _screen.add_child(box)
-    var order := game.ranking()
-    box.add_child(_label("GAME OVER", 110, ACCENT, true))
-    if not order.is_empty():
-        box.add_child(_label("%s wins!" % game.names[order[0]], 70, TEXT, true))
-    var place := 1
-    for idx in order:
-        var p := PanelContainer.new()
-        p.custom_minimum_size = Vector2(700, 0)
-        var top := place == 1
-        p.add_theme_stylebox_override("panel", _box(ACCENT if top else PANEL, 18, ACCENT, 3))
-        var fg := DARK if top else TEXT
-        var l := _label("%d.  %s   -   %d points" % [place, game.names[idx], game.scores[idx]], 40, fg)
-        p.add_child(l)
-        box.add_child(_row([p]))
-        place += 1
-    var again := _button("Play again", ACCENT, DARK, 40, Vector2(320, 76))
-    again.pressed.connect(show_setup)
-    var quit := _button("Quit", TILE, TEXT, 40, Vector2(220, 76))
-    quit.pressed.connect(func() -> void: get_tree().quit())
-    box.add_child(_row([again, quit], 24))
+	var scr := ResultsScreen.new()
+	scr.setup(ctx)
+	scr.play_again.connect(show_setup)
+	scr.quit_pressed.connect(func() -> void: get_tree().quit())
+	_set_screen(scr)
