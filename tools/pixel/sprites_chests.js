@@ -27,15 +27,8 @@ function chest(o, f, n, post) {
   if (op > .4) {
     const ph = [0, 1, 2, 4, 5, 5][n - 5], rw = (w - 4) / 2;
     for (let x = x0 + 2; x <= x1 - 2; x++) { const hh = Math.round(ph * Math.sqrt(Math.max(0, 1 - ((x - 35) / rw) ** 2))); for (let y = yb - hh; y <= yb; y++) { const g = n >= 9 && (x * 7 + y * 3) % 11 === 0 ? ['jr', 'jb', 'jg'][(x + y) % 3] : (x * 3 + y * 5) % 4 < 1 ? 'g0' : (x + y) % 3 === 0 ? 'g2' : 'g1'; px(x, y, n === 6 ? 'g2' : g); } }
-    const K = [3, 4, 5, 6, 6][n - 6];
+    const K = [3, 4, 5, 6, 0][n - 6];
     for (let k = 0; k < K; k++) { const tt = f - (8 + k * 2); if (tt < 0 || tt >= 10) continue; const x = 35 + (k - (K - 1) / 2) * 4 + Math.sin(k * 2.1) * 2, y = yb - 3 - Math.round(12 * Math.sin(Math.PI * tt / 10)); if (n >= 9 && k % 2) { px(x, y, ['jr', 'jb', 'jg'][k % 3]); px(x + 1, y, ['jr', 'jb', 'jg'][k % 3]); px(x, y + 1, 'K'); px(x + 1, y + 1, 'K'); } else { px(x, y, 'g0'); px(x + 1, y, 'g1'); px(x, y + 1, 'g1'); px(x + 1, y + 1, 'g2'); } }
-    if (n === 10) { const rise = Math.min(1, (f - 8) / 6) * (f > 22 ? Math.max(0, 1 - (f - 22) / 4) : 1);
-      if (rise > 0) { const bot = yb - 2 - Math.round(rise * 5) + (rise >= 1 ? Math.round(Math.sin(f / N * TAU * 2)) : 0), cx = 35, hs = [1, 3, 5, 3, 1], cells = new Map(), put = (x, y, c) => cells.set((x + ox) + ',' + y, c);   // crown: band, five peaks with ball tips, gems, own dark edge
-        [-6, -3, 0, 3, 6].forEach((dx, i) => { const hgt = hs[i]; for (let k = 3; k <= 3 + hgt; k++) { const wide = k <= 5; for (let x = cx + dx - (wide ? 1 : 0); x <= cx + dx + (wide ? 1 : 0); x++) put(x, bot - k, x < cx + dx ? 'g0' : 'g1'); } put(cx + dx, bot - 4 - hgt, i === 2 ? 'jr' : 'W'); });
-        for (let x = cx - 7; x <= cx + 7; x++) { put(x, bot - 2, 'g0'); put(x, bot - 1, 'g1'); put(x, bot, 'g2'); }
-        [[-5, 'jb'], [0, 'jr'], [5, 'jg']].forEach(([dx, c]) => { put(cx + dx, bot - 1, c); put(cx + dx + 1, bot - 1, c); });
-        for (const [k] of cells) { const [x, y] = k.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!cells.has(X + ',' + Y) && o.g[Y] && o.g[Y][X] !== '.') o.g[Y][X] = 'K'; } }
-        for (const [k, c] of cells) { const [x, y] = k.split(',').map(Number); o.px(x, y, c); } } }
   }
   // body
   for (let y = yb; y <= base; y++) for (let x = x0; x <= x1; x++) { let c = 'w1'; if (y === yb) c = 'w0'; else if (y === base) c = 'w3'; else if ((y - yb) % 4 === 3) c = 'w2'; if (x === x0) c = 'w0'; else if (x === x1) c = 'w3'; px(x, y, c); }
@@ -45,6 +38,19 @@ function chest(o, f, n, post) {
   if (n >= 9) { for (let y = yb; y <= base; y++) { px(x0, y, 'g1'); px(x1, y, 'g2'); } }
   if (n === 10) { for (let x = x0 + 8; x <= x1 - 8; x += 6) { if (Math.abs(x - 35) < 3) continue; px(x, yb + 4, ['jr', 'jb', 'jg'][((x - x0) / 6 | 0) % 3]); px(x + 1, yb + 4, ['jr', 'jb', 'jg'][((x - x0) / 6 | 0) % 3]); px(x, yb + 3, 'W'); } for (let x = x0 + 1; x < x1; x++) px(x, base - 2, 'g2'); }
   const lw = n === 10 ? 4 : 2; rect(35 - lw, yb + 1, 35 + lw, yb + 4, n === 6 ? 'i1' : 'g1'); rect(35 - lw, yb + 1, 35 + lw, yb + 1, n === 6 ? 'i0' : 'g0'); px(35, yb + 2, 'K'); px(35, yb + 3, 'K'); if (n >= 9) px(35, yb + 1, 'jr');
+  // +10: a gold coin fountain. Coins burst out of the open chest, tumble through the air and spill onto the dais, then vanish as the lid closes.
+  if (n === 10) post.push(() => {
+    const coin = (x, y, st, col) => { const wd = st === 0 ? 3 : st === 1 ? 2 : 1; for (let dy = -1; dy <= 3; dy++) for (let dx = -1; dx <= wd; dx++) if (dy === -1 || dy === 3 || dx === -1 || dx === wd) o.bpx(x + dx, y + dy, 'K'); for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx < wd; dx++) o.px(x + dx, y + dy, dy === 2 ? 'g2' : dx === 0 && dy === 0 ? 'g0' : col); };
+    if (f < 30) for (let k = 0; k < 22; k++) {
+      const t0 = 7 + Math.floor(k * 7 / 22), tt = f - t0; if (tt < 0) continue;
+      const dir = k % 2 ? 1 : -1, vx = dir * (1.15 + rnd(k, 1) * 0.95), vy = -(3 + rnd(k, 2) * 1.6), g = .8, x0c = 35 + (rnd(k, 3) - .5) * 12, y0c = yb - 3;
+      const xf = x0c + vx * tt, yf = y0c + vy * tt + .5 * g * tt * tt, off = Math.abs(xf - 35), land = off > 23 ? 46 : 43;
+      let tL = 0; for (let q = 3; q < 30; q++) { if (y0c + vy * q + .5 * g * q * q >= land) { tL = q; break; } }
+      const col = k % 3 === 0 ? 'g0' : 'g1';
+      if (tL && tt >= tL) { if (Math.abs(x0c + vx * tL - 35) > 21) coin(Math.round(x0c + vx * tL), land - (k % 2), 0, col); }   // landed coins rest on the dais
+      else if (!(off < 18 && yf > yb - 2 && tt > 3)) coin(Math.round(xf), Math.round(yf), tt % 3, col);
+    }
+  });
   // light shaft (drawn on empty cells after the outline) grows with the grandeur
   if (n >= 8 && op > .5) post.push(() => { const k = Math.min(1, (op - .5) * 2), b0 = (w / 2 - 8) * k * (n === 8 ? .5 : .9); for (let y = 0; y < ltop - 1; y++) { const d = ltop - 1 - y, bw = b0 + d * .22 * k, fade = 1 - d / (ltop + 4); for (let x = Math.round(35 - bw); x <= Math.round(35 + bw); x++) { const inner = Math.abs(x - 35) < bw * .55; if ((x + y) % 2 === 0 && (fade > .55 || (inner && fade > .3 && (x + y) % 4 === 0))) o.bpx(x + ox, y, 'gl'); } } });
   if (op > .6) post.push(() => { for (let k = 0; k < Math.max(1, n - 6); k++) sparkle(o, 35 + Math.round((k - (n - 7) / 2) * 7) + ox, yb - 5 - ((k * 5) % 6), f + k * 4, 'W', 'Y'); });
