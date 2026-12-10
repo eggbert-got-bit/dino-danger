@@ -210,39 +210,19 @@ func _on_letter(letter: String) -> void:
 # -------------------------------------------------------------- question
 
 func _show_question(letter: String, q: Dictionary) -> void:
-    var box := _open_modal(1200)
-    box.add_child(_label("%s  -  letter %s" % [game.names[game.turn], letter], 40, ACCENT, true))
-    var meta := ("%s  %s" % [q["category"], q["difficulty"]]).strip_edges()
-    if meta != "":
-        box.add_child(_label(meta.to_upper(), 22, TEXT.darkened(0.3)))
-    var prompt := _label(q["prompt"], 54)
-    prompt.custom_minimum_size = Vector2(1100, 0)
-    box.add_child(prompt)
-    if q["prompt_ko"] != "":
-        box.add_child(_label(q["prompt_ko"], 34, TEXT.darkened(0.2)))
+    _close_modal()
+    var modal := QuestionModal.new()
+    modal.setup(ctx, letter, q)
+    modal.answered.connect(_on_question_answered)
+    _modal = modal
+    add_child(_modal)
 
-    var answer := _label(q["correct_answer"], 60, ACCENT, true)
-    answer.visible = false
-    box.add_child(answer)
-    var variants: Array = q["acceptable_variants"] if q["acceptable_variants"] is Array else []
-    var also := _label("Also accept: " + ", ".join(variants.map(func(v: Variant) -> String: return str(v))), 26, TEXT.darkened(0.2))
-    also.visible = false
-    box.add_child(also)
 
-    var show := _button("Show answer", TILE, TEXT, 36, Vector2(320, 72))
-    var right := _button("Correct!", ACCENT, DARK, 40, Vector2(280, 80))
-    var wrong := _button("Wrong", HAZARD_BG, Color.WHITE, 40, Vector2(280, 80))
-    right.visible = false
-    wrong.visible = false
-    show.pressed.connect(func() -> void:
-        answer.visible = true
-        also.visible = variants.size() > 0
-        show.visible = false
-        right.visible = true
-        wrong.visible = true)
-    right.pressed.connect(func() -> void: _render_draw({}, "", "ready"))
-    wrong.pressed.connect(func() -> void: _end_turn())
-    box.add_child(_row([show, right, wrong], 24))
+func _on_question_answered(correct: bool) -> void:
+    if correct:
+        _render_draw({}, "", "ready")
+    else:
+        _end_turn()
 
 
 # --------------------------------------------------------------- cards
