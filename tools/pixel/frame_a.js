@@ -18,7 +18,7 @@ const TYPES = {
   back: { bg: "#2c5e3f", t: ["#a8e0bc", "#5aa878", "#2c5e3f", "#123522"], tooth: "#e8ffe9", gem: ["#fff7a0", "#ffd23a", "#c98a10"] },
   meteor: { bg: "#fb923c", t: ["#fff3b8", "#ffcf6a", "#d9731f", "#7a3410"], tooth: "#fffbe8", gem: ["#e0f4ff", "#6ab4f0", "#2f6fb8"] } };
 const VARIANTS = { leafp: { top: "leafp", ring: "scales", edge: "teeth" }, double: { top: "double", ring: "scales", edge: "teeth" }, frill: { top: "frill", ring: "scales", edge: "teeth" }, sail: { top: "sail", ring: "scales", edge: "teeth" }, spine: { top: "plates", ring: "scales", edge: "teeth" }, jungle: { top: "leaves", ring: "vine", edge: "beads" }, shell: { top: "shell", ring: "cracks", edge: "beads" } };
-function draw(ty, vn = "spine", bx = "current") {
+function draw(ty, vn = "spine", bx = "stone") {
   const V = VARIANTS[vn];
   const g = Array.from({ length: H }, () => Array(W).fill(null)), px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
   const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
@@ -105,6 +105,6 @@ function draw(ty, vn = "spine", bx = "current") {
   const o = g.map((r) => r.slice()); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === null && !(x > WX0 && x < WX1 && y > WY0 && y < WY1)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = g[y + dy] && g[y + dy][x + dx]; if (v && v !== K && v.length === 7) { o[y][x] = K; break; } }
   return o;
 }
-if (require.main === module) { const out = process.argv[2] || "assets/pixel/frames", only = process.argv[3], bxs = process.argv[4] || "current"; fs.mkdirSync(out, { recursive: true });
-  for (const vn of only ? [only] : ["spine"]) for (const [tn, ty] of Object.entries(TYPES)) { const g = draw(ty, vn, bxs), buf = Buffer.alloc(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = g[y][x]; if (c) { const v = rgba(c), o = (y * W + x) * 4; buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = v[3]; } } fs.writeFileSync(`${out}/frame_${bxs === "current" ? "" : bxs + "_"}${vn === "spine" ? "" : vn + "_"}${tn}.png`, png(W, H, buf)); } console.log("ok", out); }
+if (require.main === module) { const out = process.argv[2] || "assets/pixel/frames", only = process.argv[3], bxs = process.argv[4] || "stone"; fs.mkdirSync(out, { recursive: true });
+  for (const vn of only ? [only] : ["spine"]) for (const [tn, ty] of Object.entries(TYPES)) { const g = draw(ty, vn, bxs), buf = Buffer.alloc(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = g[y][x]; if (c) { const v = rgba(c), o = (y * W + x) * 4; buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = v[3]; } } fs.writeFileSync(`${out}/frame_${process.argv[4] ? bxs + "_" : ""}${vn === "spine" ? "" : vn + "_"}${tn}.png`, png(W, H, buf)); } console.log("ok", out); }
 module.exports = { VARIANTS, draw, TYPES, W, H, WIN, PLQ, RUL };
