@@ -11,3 +11,15 @@
 ## Pass 3 — Dino Head: Peeking Claws Gripping the Plaque Edge
 - **Weakness**: The dino's neck hung down in front of the sandstone rim, making it look pasted on top instead of peeking over the plaque.
 - **Fix**: Tucked the neck cleanly behind the top-left rim and added two 3-fingered green dino hands with white claws gripping over the sandstone plaque edge.
+
+## Pass 4 — Dino Head: Full Animation (Bob, Blink, Look Right, Jaw Open)
+- **Weakness**: The claws bobbed off the stone rim, the jaw was static, and the dino never glanced toward the egg.
+- **Fix**: Anchored the gripping claws firmly to the plaque rim while the head bobs independently; added smooth blink (frames 13..15), subtle jaw opening (frames 6..10, 24..27), and a glance right toward the egg (frames 22..29).
+
+## Pass 5 — Egg: Volume, Shading, Speckles & Remove Stray Lines
+- **Weakness**: Three diagonal claw-scratch lines under the egg read as awkward falling lines; the egg had flat shading and 2px horizontal-dash speckles.
+- **Fix**: Removed the stray diagonal lines; added a 5-tone warm orange-cream volume ramp with crescent specular highlight and varied organic speckles.
+
+## Pass 6 — Egg: Cracks & Wobble Build-Up Animation
+- **Weakness**: The egg only bobbed vertically 1px and had no shell crack or wobble life.
+- **Fix**: Added a crisp dark zig-zag crack with bright lower shell lip and a periodic wobble build-up (calm -> gentle rock -> strong wobble -> settle) pivoted around the egg's base.

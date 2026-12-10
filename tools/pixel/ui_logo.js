@@ -28,8 +28,8 @@ const PAL = {
   "w0": "#fffdf2", "w1": "#efe5c8", "w2": "#c4b58e", "w3": "#867652",
   // Eye amber
   "e0": "#fff7a0", "e1": "#ffbb22", "e2": "#b85a00",
-  // Egg (speckled orange-cream)
-  "o0": "#fff0d0", "o1": "#ffc680", "o2": "#ff9440", "o3": "#c9581a",
+  // Egg (speckled orange-cream, 5-tone volume ramp)
+  "o0": "#fff6dc", "o1": "#ffd08a", "o2": "#ff9638", "o3": "#d95e1a", "o4": "#8c350d",
   // Claw scratch highlight
   "c0": "#9aa4b4", "c1": "#111318",
   // Preview backdrop (GIF only)
@@ -226,18 +226,7 @@ function drawBacking(g, pulse) {
     }
   }
 
-  // Three diagonal claw scratches on the right edge of the slab
-  for (let k = 0; k < 3; k++) {
-    const sx = 178 + k * 6, sy = 21 + k * 2;
-    for (let t = 0; t < 16; t++) {
-      const x = Math.round(sx + t * 0.75);
-      const y = Math.round(sy + t * 1.15);
-      if (get(g, x, y) !== ".") {
-        px(g, x, y, "c1");
-        if (get(g, x + 1, y) !== ".") px(g, x + 1, y, "c0");
-      }
-    }
-  }
+  // (Removed diagonal scratches under the egg that read as stray falling lines)
 }
 
 // Draw a word using the chunky bitmap font at 2x art-pixel scale with 3D extrusion, bevel, and dark outline
@@ -326,7 +315,8 @@ function drawWord(g, word, cx, yTop, scaleX, scaleY, ramp, extrudeDepth, crackSe
 }
 
 // Charming, well-drawn T-Rex head peeking over top-left of "DINO"
-function drawDinoHead(g, ox, oy, blink) {
+function drawDinoHead(g, ox, oy, bob, blink, lookRight, jawOpen) {
+  const hy = oy + bob;
   const head = makeGrid();
   const fillEll = (cx, cy, rx, ry, fn) => {
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
@@ -342,48 +332,50 @@ function drawDinoHead(g, ox, oy, blink) {
   };
 
   // Neck rising from behind the plaque rim (tucked behind rim, not hanging over basalt)
-  fillEll(ox + 9, oy + 17, 5.2, 4.0, (nx, ny) => (nx > 0.25 ? "g3" : ny < -0.2 ? "g1" : "g2"));
+  fillEll(ox + 9, hy + 17, 5.2, 4.0, (nx, ny) => (nx > 0.25 ? "g3" : ny < -0.2 ? "g1" : "g2"));
   // Cranium / back of skull
-  fillEll(ox + 12, oy + 12, 7.5, 6.8);
+  fillEll(ox + 12, hy + 12, 7.5, 6.8);
   // Raised brow ridge above eye
-  fillEll(ox + 15, oy + 7, 4.2, 2.8, (nx, ny) => (ny < 0 ? "g0" : "g1"));
+  fillEll(ox + 15, hy + 7, 4.2, 2.8, (nx, ny) => (ny < 0 ? "g0" : "g1"));
   // Upper snout (tapered, slightly squared T-Rex muzzle)
-  fillEll(ox + 23, oy + 11, 7.8, 4.6);
-  fillEll(ox + 28, oy + 11.5, 3.6, 3.4, (nx, ny) => (ny < -0.35 ? "g0" : ny < 0.15 ? "g1" : ny < 0.55 ? "g2" : "g3"));
+  fillEll(ox + 23, hy + 11, 7.8, 4.6);
+  fillEll(ox + 28, hy + 11.5, 3.6, 3.4, (nx, ny) => (ny < -0.35 ? "g0" : ny < 0.15 ? "g1" : ny < 0.55 ? "g2" : "g3"));
   // Cheek & jaw hinge
-  fillEll(ox + 14, oy + 17, 5.8, 4.2, (nx, ny) => (ny > 0.3 ? "g3" : ny > -0.2 ? "g2" : "g1"));
+  fillEll(ox + 14, hy + 17, 5.8, 4.2, (nx, ny) => (ny > 0.3 ? "g3" : ny > -0.2 ? "g2" : "g1"));
 
-  // Mouth cavity (dark interior between upper & lower jaw)
+  // Mouth cavity (dark interior between upper & lower jaw; widens 1px when jawOpen)
+  const jOff = jawOpen ? 1 : 0;
   for (let x = ox + 17; x <= ox + 30; x++) {
-    px(head, x, oy + 15, "g4");
-    px(head, x, oy + 16, "g4");
+    px(head, x, hy + 15, "g4");
+    px(head, x, hy + 16, "g4");
   }
   for (let x = ox + 17; x <= ox + 28; x++) {
-    px(head, x, oy + 17, "g4");
+    px(head, x, hy + 17, "g4");
+    if (jOff) px(head, x, hy + 18, "g4");
   }
 
   // Articulated lower jaw with chin
-  fillEll(ox + 22, oy + 19.2, 7.2, 2.3, (nx, ny) => (ny > 0.2 ? "g3" : ny < -0.3 ? "g1" : "g2"));
+  fillEll(ox + 22, hy + 19.2 + jOff, 7.2, 2.3, (nx, ny) => (ny > 0.2 ? "g3" : ny < -0.3 ? "g1" : "g2"));
   // Jawline shadow under snout
-  for (let x = ox + 16; x <= ox + 29; x++) px(head, x, oy + 14, "g2");
+  for (let x = ox + 16; x <= ox + 29; x++) px(head, x, hy + 14, "g2");
 
   // Nostril on snout tip
-  px(head, ox + 27, oy + 9, "g4");
-  px(head, ox + 28, oy + 9, "g3");
-  px(head, ox + 27, oy + 8, "g0"); // highlight above nostril
+  px(head, ox + 27, hy + 9, "g4");
+  px(head, ox + 28, hy + 9, "g3");
+  px(head, ox + 27, hy + 8, "g0"); // highlight above nostril
 
   // Subtle scale texture on cheek & snout
-  px(head, ox + 10, oy + 12, "g2"); px(head, ox + 11, oy + 14, "g2");
-  px(head, ox + 12, oy + 17, "g3"); px(head, ox + 15, oy + 18, "g3");
-  px(head, ox + 21, oy + 10, "g0"); px(head, ox + 24, oy + 10, "g0");
-  px(head, ox + 22, oy + 13, "g2"); px(head, ox + 25, oy + 13, "g2");
+  px(head, ox + 10, hy + 12, "g2"); px(head, ox + 11, hy + 14, "g2");
+  px(head, ox + 12, hy + 17, "g3"); px(head, ox + 15, hy + 18, "g3");
+  px(head, ox + 21, hy + 10, "g0"); px(head, ox + 24, hy + 10, "g0");
+  px(head, ox + 22, hy + 13, "g2"); px(head, ox + 25, hy + 13, "g2");
 
   // Sculpted dorsal crest spikes along back of head/neck
   const spikes = [
-    [ox + 12, oy + 4, 2],
-    [ox + 8, oy + 5, 3],
-    [ox + 5, oy + 8, 3],
-    [ox + 3, oy + 12, 2],
+    [ox + 12, hy + 4, 2],
+    [ox + 8, hy + 5, 3],
+    [ox + 5, hy + 8, 3],
+    [ox + 3, hy + 12, 2],
   ];
   for (const [sx, sy, h] of spikes) {
     px(head, sx, sy, "f1");
@@ -398,28 +390,31 @@ function drawDinoHead(g, ox, oy, blink) {
 
   // Row of small pointed upper teeth + 2 lower teeth
   for (let i = 0; i < 4; i++) {
-    const tx = ox + 18 + i * 3, ty = oy + 15;
+    const tx = ox + 18 + i * 3, ty = hy + 15;
     px(head, tx, ty, "w0");
     px(head, tx + 1, ty, "w1");
     px(head, tx, ty + 1, "w0");
   }
-  px(head, ox + 20, oy + 17, "w1");
-  px(head, ox + 26, oy + 17, "w1");
+  px(head, ox + 20, hy + 17 + jOff, "w1");
+  px(head, ox + 26, hy + 17 + jOff, "w1");
 
   // Expressive 4x4 eye with brow shadow, amber iris, pupil & white catchlight
   // Brow shadow
-  for (let x = ox + 14; x <= ox + 18; x++) px(head, x, oy + 7, "g3");
+  for (let x = ox + 14; x <= ox + 18; x++) px(head, x, hy + 7, "g3");
   if (blink) {
     for (let x = ox + 14; x <= ox + 17; x++) {
-      px(head, x, oy + 9, "g2");
-      px(head, x, oy + 10, "g4");
+      px(head, x, hy + 9, "g2");
+      px(head, x, hy + 10, "g4");
     }
   } else {
-    // 4x4 eye socket
-    px(head, ox + 14, oy + 8, "e2"); px(head, ox + 15, oy + 8, "e1"); px(head, ox + 16, oy + 8, "e0"); px(head, ox + 17, oy + 8, "e1");
-    px(head, ox + 14, oy + 9, "e1"); px(head, ox + 15, oy + 9, "w0"); px(head, ox + 16, oy + 9, "K");  px(head, ox + 17, oy + 9, "e1");
-    px(head, ox + 14, oy + 10, "e1"); px(head, ox + 15, oy + 10, "e0"); px(head, ox + 16, oy + 10, "K");  px(head, ox + 17, oy + 10, "e2");
-    px(head, ox + 14, oy + 11, "e2"); px(head, ox + 15, oy + 11, "e1"); px(head, ox + 16, oy + 11, "e2"); px(head, ox + 17, oy + 11, "g3");
+    // 4x4 eye socket; pupil shifts 1px right when glancing toward the egg
+    const pX = lookRight ? ox + 17 : ox + 16;
+    px(head, ox + 14, hy + 8, "e2"); px(head, ox + 15, hy + 8, "e1"); px(head, ox + 16, hy + 8, "e0"); px(head, ox + 17, hy + 8, "e1");
+    px(head, ox + 14, hy + 9, "e1"); px(head, ox + 15, hy + 9, "w0"); px(head, ox + 16, hy + 9, "e0"); px(head, ox + 17, hy + 9, "e1");
+    px(head, ox + 14, hy + 10, "e1"); px(head, ox + 15, hy + 10, "e0"); px(head, ox + 16, hy + 10, "e1"); px(head, ox + 17, hy + 10, "e2");
+    px(head, ox + 14, hy + 11, "e2"); px(head, ox + 15, hy + 11, "e1"); px(head, ox + 16, hy + 11, "e2"); px(head, ox + 17, hy + 11, "g3");
+    px(head, pX, hy + 9, "K");
+    px(head, pX, hy + 10, "K");
   }
 
   // Composite outlined dino head onto main grid
@@ -430,23 +425,19 @@ function drawDinoHead(g, ox, oy, blink) {
     }
   }
 
-  // Two little clawed dino hands gripping over the sandstone plaque rim
+  // Two little clawed dino hands anchored firmly to the sandstone plaque rim (no bob)
   const claws = makeGrid();
-  // Left hand gripping the sloped top-left sandstone rim (x ~ 35..41, y ~ 19..24)
   const lh = [
     [ox - 1, oy + 19, "g1"], [ox, oy + 19, "g0"], [ox + 1, oy + 19, "g1"],
     [ox - 2, oy + 20, "g1"], [ox - 1, oy + 20, "g2"], [ox, oy + 20, "g1"], [ox + 1, oy + 20, "g2"], [ox + 2, oy + 20, "g1"],
     [ox - 2, oy + 21, "g2"], [ox - 1, oy + 21, "g3"], [ox, oy + 21, "g2"], [ox + 1, oy + 21, "g3"], [ox + 2, oy + 21, "g2"],
-    // 3 white claws hooking downward over the rim
     [ox - 2, oy + 22, "w0"], [ox, oy + 22, "w0"], [ox + 2, oy + 22, "w0"],
     [ox - 2, oy + 23, "w2"], [ox, oy + 23, "w2"], [ox + 2, oy + 23, "w2"],
   ];
-  // Right hand gripping the horizontal top rim below the chin (x ~ 54..60, y ~ 18..23)
   const rh = [
     [ox + 19, oy + 18, "g0"], [ox + 20, oy + 18, "g1"], [ox + 21, oy + 18, "g0"],
     [ox + 18, oy + 19, "g1"], [ox + 19, oy + 19, "g1"], [ox + 20, oy + 19, "g2"], [ox + 21, oy + 19, "g1"], [ox + 22, oy + 19, "g2"],
     [ox + 18, oy + 20, "g2"], [ox + 19, oy + 20, "g3"], [ox + 20, oy + 20, "g2"], [ox + 21, oy + 20, "g3"], [ox + 22, oy + 20, "g2"],
-    // 3 white claws hooking downward over the rim
     [ox + 18, oy + 21, "w0"], [ox + 20, oy + 21, "w0"], [ox + 22, oy + 21, "w0"],
     [ox + 18, oy + 22, "w2"], [ox + 20, oy + 22, "w2"], [ox + 22, oy + 22, "w2"],
   ];
@@ -459,33 +450,81 @@ function drawDinoHead(g, ox, oy, blink) {
   }
 }
 
-// Speckled dino egg peeking on top-right
-function drawEgg(g, cx, cy, pulse) {
+// Speckled dino egg peeking on top-right with 5-tone volume shading, cracks & wobble
+function drawEgg(g, baseCx, baseCy, f, pulse) {
+  // Periodic wobble build-up across 32 frames:
+  // 0..11 calm, 12..15 gentle rock, 16..21 strong wobble, 22..29 crack open, 30..31 settle
+  let tilt = 0, shiftX = 0, shiftY = 0;
+  if (f >= 12 && f <= 15) {
+    const s = (f % 2 === 0 ? 1 : -1);
+    tilt = s * 0.08;
+  } else if (f >= 16 && f <= 21) {
+    const s = (f % 2 === 0 ? 1 : -1);
+    tilt = s * 0.17;
+    shiftX = s;
+    shiftY = (f % 2 === 0 ? -1 : 0);
+  } else if (f >= 22 && f <= 29) {
+    shiftY = (f === 22 || f === 23) ? -1 : 0;
+  }
+  const cx = baseCx + shiftX;
+  const cy = baseCy + shiftY;
+  const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+
   const eg = makeGrid();
-  const rx = 8, ry = 10;
-  for (let y = cy - ry; y <= cy + ry; y++) {
-    for (let x = cx - rx; x <= cx + rx; x++) {
-      const u = x - cx, v = y - cy;
-      const k = 1 + 0.16 * (v / ry);
+  const rx = 8.8, ry = 10.8;
+  for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) {
+    for (let x = Math.floor(cx - rx - 2); x <= Math.ceil(cx + rx + 2); x++) {
+      const du = x - cx, dv = y - cy;
+      // Rotate around egg base (cx, cy + 6) so it rocks naturally
+      const pv = dv - 5;
+      const u = du * cosT - pv * sinT;
+      const v = du * sinT + pv * cosT + 5;
+      const k = 1 + 0.19 * (v / ry);
       const nx = u / (rx * k), ny = v / ry;
-      if (Math.pow(Math.abs(nx), 2.2) + Math.pow(Math.abs(ny), 2.2) > 1) continue;
+      if (Math.pow(Math.abs(nx), 2.15) + Math.pow(Math.abs(ny), 2.15) > 1) continue;
       const d = nx * nx + ny * ny;
       const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, d)));
-      const lum = -(nx * 0.45 + ny * 0.6) + nz * 0.66;
-      const c = lum > 0.85 ? "o0" : lum > 0.55 ? "o1" : lum > 0.25 ? "o2" : "o3";
+      const lum = -(nx * 0.5 + ny * 0.55) + nz * 0.65;
+      let c = lum > 0.92 ? "o0" : lum > 0.62 ? "o1" : lum > 0.25 ? "o2" : lum > -0.1 ? "o3" : "o4";
       px(eg, x, y, c);
     }
   }
-  // Speckles
-  for (const [dx, dy] of [[-3, -2], [3, 1], [-2, 4], [2, -4], [4, 4]]) {
-    px(eg, cx + dx, cy + dy, "o3");
-    px(eg, cx + dx + 1, cy + dy, "o3");
+  // Crisp curved specular highlight on upper-left shoulder
+  const hlX = Math.round(cx - 3 + tilt * 8);
+  px(eg, hlX, cy - 6, "w0");
+  px(eg, hlX - 1, cy - 5, "w0");
+  px(eg, hlX - 1, cy - 4, "o0");
+
+  // Varied organic speckles
+  const spots = [
+    [-4, 2, 2, "o3"], [4, -4, 2, "o3"], [4, 3, 2, "o4"],
+    [-1, 6, 2, "o4"], [-5, 0, 1, "o3"], [2, 6, 1, "o4"],
+    [5, 0, 1, "o4"], [-2, -7, 1, "o2"],
+  ];
+  for (const [dx, dy, sz, col] of spots) {
+    const sx = Math.round(cx + dx + tilt * (dy - 5) * -0.7);
+    const sy = cy + dy;
+    if (get(eg, sx, sy) !== ".") px(eg, sx, sy, col);
+    if (sz === 2) {
+      if (get(eg, sx + 1, sy) !== ".") px(eg, sx + 1, sy, col);
+      if (get(eg, sx, sy + 1) !== ".") px(eg, sx, sy + 1, col);
+    }
   }
-  // Glowing zig-zag crack
-  const crCol = pulse > 0.5 ? "f0" : "f1";
-  for (const [dx, dy] of [[0, -5], [1, -3], [-1, -1], [1, 1], [0, 3]]) {
-    px(eg, cx + dx, cy + dy, crCol);
+
+  // Dark zig-zag shell crack across upper-middle of egg
+  const crackPts = [
+    [-5, -2], [-4, -1], [-3, -1], [-2, -2], [-1, -2],
+    [0, -1], [1, -1], [2, -2], [3, -2], [4, -1], [5, -1],
+  ];
+  for (const [dx, dy] of crackPts) {
+    const sx = Math.round(cx + dx + tilt * (dy - 5) * -0.7);
+    const sy = cy + dy;
+    if (get(eg, sx, sy) !== ".") {
+      px(eg, sx, sy, "K");
+      if (get(eg, sx, sy + 1) !== ".") px(eg, sx, sy + 1, "o0"); // bright lower lip of crack
+    }
   }
+
   const out = outline(eg, "K");
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -538,7 +577,9 @@ function renderFrame(f) {
   const phase = (f / FRAMES) * TAU;
   const pulse = 0.5 + 0.5 * Math.sin(phase); // 0..1 smooth lava glow
   const bob = Math.round(Math.sin(phase) * 0.9); // -1, 0, +1 subtle bob
-  const blink = f >= 14 && f <= 16;
+  const blink = f >= 13 && f <= 15;
+  const lookRight = f >= 22 && f <= 29;
+  const jawOpen = (f >= 6 && f <= 10) || (f >= 24 && f <= 27);
 
   // 1. Backing stone slab with lava fissures & claw scratches
   drawBacking(g, pulse);
@@ -547,9 +588,9 @@ function renderFrame(f) {
   drawBone(g, 24, 68);
   drawBone(g, W - 25, 68);
 
-  // 3. Dino head peeking top-left + egg peeking top-right (subtle bob)
-  drawDinoHead(g, 36, 1 + bob, blink);
-  drawEgg(g, W - 48, 15 - bob, pulse);
+  // 3. Dino head peeking top-left + egg peeking top-right
+  drawDinoHead(g, 36, 1, bob, blink, lookRight, jawOpen);
+  drawEgg(g, W - 48, 15, f, pulse);
 
   // 4. "DINO" in chunky carved sandstone (top row)
   drawWord(g, "DINO", W / 2 + 2, 16, 2, 2, ["s0", "s1", "s2", "s3", "s4", "s5"], 3, 17, 0);
