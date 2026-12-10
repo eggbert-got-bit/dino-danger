@@ -33,3 +33,15 @@ Volcano goals: believable mountain form (irregular ridgeline, broken crater rim,
 Bones goals (bottom strip): each fossil gets a clear silhouette and anatomy: T. rex skull with brow ridge, eye socket, nasal opening, individual teeth with highlight, jaw hinge; ribcage with curved ribs of varying size and a spine; long bones with proper knuckle ends; ammonite with accurate whorl and ribs; add a few more (a claw, vertebrae chain, a trilobite or small skull, a footprint). Shade every bone with 4 tones (lit top-left, shadow bottom-right), dark outline, soil crumbs and cracks overlapping the edges so they look embedded, slightly different bone age tones, subtle dust/sparkle on one fossil in the animation. Keep fossils readable: they sit at the left and right of the bottom strip; the middle is covered by the scoreboard.
 
 Quality gate as before: no flat, noisy, blocky areas. Finish with the 10-pass log summary. Same outputs as v2 (overwrite bg_sheet.png and bg_preview.gif).
+
+---
+# v4: another 10 passes on the VOLCANO and the BONES
+
+v3 is committed. The user wants 10 MORE passes on the same two things. Append to docs/notes/bg-passes.md (Pass 11..20). Same loop as v3: each pass render a 4x crop of the volcano and of the fossil strip, LOOK, name the biggest weakness, fix, re-render. Commit every 2-3 passes. Outputs overwrite bg_sheet.png and bg_preview.gif.
+
+Known weaknesses to attack (reviewer's notes on v3):
+- Fossils: the trilobite, vertebrae chain, claw and footprint are tiny and low-contrast and hard to read; the ribcage looks like a rake. Make every fossil bigger or bolder, higher contrast against the soil (lighter bone against darker soil, a thin dark outline plus a soft shadow cast onto the soil), anatomically more convincing (ribs that curve around a spine with graduated sizes, skull with lower jaw and teeth rows, long bones with distinct condyles). Add a second row of fossils deeper in the darker strata at different sizes for depth, and a few small fragments. Keep the middle (x 200..440 of 640) calm because the scoreboard covers it.
+- Volcano: still a bit flat and smooth. Add more rock mass detail (jagged ridge silhouette, secondary vents, boulders and scree at the base, ash dusting), stronger value contrast between lit and shadow faces, volcanic lightning or a brighter eruption burst with falling lava bombs, pyroclastic glow on the smoke underside, lava that visibly flows (animated moving bright pulses and drips), and a bolder reflection on the lake. Keep it from looking noisy.
+- Check the whole thing still reads well behind a mock board overlay; keep the centre calm.
+
+Finish with a summary of passes 11-20.
