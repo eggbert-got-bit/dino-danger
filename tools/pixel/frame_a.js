@@ -26,16 +26,15 @@ function draw(ty, vn = "spine") {
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { if (cut(x, y)) continue;
     const dl = x - X0, dr = X1 - x, dt = y - Y0, db = Y1 - y, e = Math.min(dl, dr, dt, db), lit = Math.min(dl, dt) <= Math.min(dr, db);
     const ring = e < 6 || !(x >= X0 + 6 && x <= X1 - 6 && y >= PLQ.y - 4); let c = ty.bg;
-    if (ring) { if (lit) c = e === 0 ? dd : e === 1 ? l : e === 2 ? l : e === 3 ? (chk(x, y) ? l : m) : e === 4 ? m : e === 5 ? (chk(x, y) ? m : d) : e < 9 ? m : (chk(x, y) ? m : d);
-      else c = e === 0 ? dd : e === 1 ? m : e === 2 ? m : e === 3 ? (chk(x, y) ? m : d) : e === 4 ? d : e === 5 ? (chk(x, y) ? d : dd) : e < 9 ? d : dd; }
+    if (ring) { if (lit) c = e === 0 ? dd : e <= 2 ? l : e <= 4 ? m : e === 5 ? (chk(x, y) ? m : d) : e < 9 ? m : d; else c = e === 0 ? dd : e <= 2 ? m : e <= 4 ? d : e === 5 ? (chk(x, y) ? d : dd) : e < 9 ? d : dd; }
     px(x, y, c); }
   if (V.ring === "scales") {
-  // PASS 2: hide: staggered scales on the ring (lit upper-left pixel, dark lower seam)
-  for (let y = Y0 + 2; y <= Y1 - 2; y++) for (let x = X0 + 2; x <= X1 - 2; x++) { if (cut(x, y) || g[y][x] === null) continue; const e = Math.min(x - X0, X1 - x, y - Y0, Y1 - y); if (e < 2 || e > 7) continue; if (x >= X0 + 6 && x <= X1 - 6 && y >= PLQ.y - 4) continue;
-    const sy = (y - Y0) % 4, sx = (x - X0 + (Math.floor((y - Y0) / 4) % 2) * 2) % 4, cur = g[y][x]; if (sy === 3 && sx !== 3) g[y][x] = cur === l ? m : cur === m ? d : cur === d ? dd : cur; else if (sy === 0 && sx === 1 && e > 2) g[y][x] = cur === m ? l : cur === d ? m : cur; }
+  // PASS 2: hide: crisp chevron scales down the middle of the ring (lit tip, dark underside)
+  for (let x = X0 + 10; x <= X1 - 10; x += 5) { if (Math.abs(x - 50) < 5) continue; px(x, Y0 + 5, d); px(x - 1, Y0 + 4, d); px(x + 1, Y0 + 4, d); px(x, Y0 + 4, l); px(x, Y1 - 5, dd); px(x - 1, Y1 - 6, d); px(x + 1, Y1 - 6, d); px(x, Y1 - 6, m); }
+  for (let y = Y0 + 12; y <= Y1 - 8; y += 5) { if (y > PLQ.y - 6 && y < PLQ.y + PLQ.h + 3) continue; for (const [x, sd] of [[X0 + 3, 1], [X1 - 3, -1]]) { px(x, y, d); px(x + sd, y - 1, d); px(x + sd, y + 1, d); px(x - sd, y, l); } }
   }
   if (V.ring === "scales") // PASS 3: hide spots: dark blotches with a lit rim, scattered deterministically
-  for (let i = 0; i < 12; i++) { const side = i % 4, t = rnd(i, 1); let x, y; if (side === 0) { x = X0 + 3; y = Y0 + 14 + t * 80; } else if (side === 1) { x = X1 - 3; y = Y0 + 14 + t * 80; } else if (side === 2) { x = X0 + 14 + t * 70; y = Y0 + 4; } else { x = X0 + 10 + t * 76; y = Y1 - 3; }
+  for (let i = 0; i < 6; i++) { const side = i % 4, t = rnd(i, 1); let x, y; if (side === 0) { x = X0 + 3; y = Y0 + 14 + t * 80; } else if (side === 1) { x = X1 - 3; y = Y0 + 14 + t * 80; } else if (side === 2) { x = X0 + 14 + t * 70; y = Y0 + 4; } else { x = X0 + 10 + t * 76; y = Y1 - 3; }
     if (side < 2 && y > PLQ.y - 8) continue; if (side === 3 && Math.abs(x - 50) < 8) continue; if (side === 2 && x > 22 && x < 78) continue; x = Math.round(x); y = Math.round(y); px(x, y, dd); px(x + 1, y, d); px(x, y + 1, d); px(x - 1, y - 1, l); }
   // PASS 4: teeth around the window (tips point inward), cream with a shaded far side, plus a dark root line
   const tooth = (s0, s1, fn) => { for (let s = s0; s <= s1; s++) { const k = (s - s0) % 6, h = k === 0 || k === 5 ? 0 : k === 1 || k === 4 ? 1 : 2; for (let j = 0; j <= h; j++) fn(s, j, k < 3 ? ty.tooth : "#d3cbb0", j === h); } };
@@ -67,9 +66,10 @@ function draw(ty, vn = "spine") {
   if (V.top === "shell") { const shard = (cx, h, w) => { for (let j = 0; j < h; j++) { const half = Math.round(w / 2 * (1 - j / (h + 1))); for (let i = -half; i <= half; i++) px(cx + i, Y0 + 1 - j, i < -half / 3 ? "#fffbe8" : i > half / 3 ? "#cdbd92" : "#f1e7c9"); } if (h > 3) px(cx - 1, Y0 + 1 - Math.round(h / 2), ty.t[2]); };
     [[14, 4, 8], [22, 8, 9], [31, 5, 7], [40, 10, 9], [50, 7, 6], [60, 11, 9], [69, 6, 7], [78, 9, 9], [86, 4, 7]].forEach(([cx, h, w]) => shard(cx, h, w)); for (const x of [26, 44, 64, 82]) px(x, Y0 - 2, ty.t[2]); }
   // PASS 9: spine plates: banded two-tone, lit left, shaded right, a centre ridge, and a glint on each tip
-  const plate = (cx, h, w) => { for (let j = 0; j < h; j++) { const half = Math.max(0, Math.round(w / 2 * Math.pow((j + 1) / h, .8))), y = Y0 + 2 - h + j; for (let i = -half; i <= half; i++) { let c = i < -half / 3 ? l : i > half / 3 ? d : m; if (j % 5 === 4 && j < h - 1) c = c === l ? m : c === m ? d : dd; px(cx + i, y, c); } if (half > 1) px(cx, y, j % 4 === 3 ? d : l); }
-    for (let i = -Math.round(w / 2); i <= Math.round(w / 2); i++) px(cx + i, Y0 + 2, dd); px(cx - 1, Y0 + 3 - h, "#ffffff"); };
-  if (V.top === "plates") [[18, 5, 7], [29, 8, 9], [40, 11, 10], [50, 13, 11], [60, 11, 10], [71, 8, 9], [82, 5, 7]].forEach(([cx, h, w]) => plate(cx, h, w));
+  const plate = (cx, h, w, tone = 0) => { for (let j = 0; j < h; j++) { const half = Math.max(0, Math.round(w / 2 * Math.pow((j + 1) / h, .85))), y = Y0 + 2 - h + j; for (let i = -half; i <= half; i++) { let c = i < -half / 3 ? l : i > half * .45 ? d : m; if (i === half && half > 1) c = dd; if (j % 5 === 4 && j < h - 1 && i > -half / 2) c = c === l ? m : c === m ? d : dd; if (tone) c = c === l ? m : c === m ? d : c; px(cx + i, y, c); } }
+    for (let i = -Math.round(w / 2); i <= Math.round(w / 2); i++) { px(cx + i, Y0 + 2, dd); px(cx + i, Y0 + 1, i < 0 ? m : d); } px(cx, Y0 + 2 - h, "#ffffff"); px(cx - 1, Y0 + 3 - h, l); };
+  const fill = (cx) => { for (let j = 0; j < 4; j++) for (let i = -(3 - j); i <= 3 - j; i++) px(cx + i, Y0 + 2 - j, j === 3 ? l : i < 0 ? l : d); };
+  if (V.top === "plates") { for (const cx of [23, 34, 45, 55, 66, 77]) fill(cx); [[18, 5, 7], [29, 8, 9], [40, 11, 10], [50, 13, 11], [60, 11, 10], [71, 8, 9], [82, 5, 7]].forEach(([cx, h, w], n) => plate(cx, h, w, n % 2)); }
   if (V.top === "frill") { const hh = (x) => Math.round(12 * Math.sqrt(Math.max(0, 1 - ((x - 50) / 38) ** 2))); for (let x = 13; x <= 87; x++) { const h = hh(x); for (let y = Y0 + 2 - h; y <= Y0 + 2; y++) { let c = x < 38 ? l : x > 62 ? d : m; if (y === Y0 + 2 - h) c = l; else if ((x - 13) % 9 === 4 && y < Y0 + 1) c = c === l ? m : c === m ? d : dd; if (y >= Y0) c = dd; px(x, y, c); } }
     for (let cx = 17; cx <= 83; cx += 6) { const y = Y0 + 2 - hh(cx) - 1; for (const [i, j, c] of [[0, 0, l], [-1, 0, l], [1, 0, m], [0, -1, l], [0, 1, m]]) px(cx + i, y + j, c); }
     for (const [sx, dir] of [[X0 + 2, -1], [X1 - 2, 1]]) for (let j = 0; j < 11; j++) { const half = Math.round(3 * (1 - j / 11)); for (let i = -half; i <= half; i++) px(sx + dir * Math.round(j * .35) + i, Y0 + 2 - j, i < 0 ? ty.tooth : "#d3cbb0"); }
@@ -81,6 +81,7 @@ function draw(ty, vn = "spine") {
   if (V.top === "double") { const row = (list, w, shade) => list.forEach(([cx, h]) => { for (let j = 0; j < h; j++) { const half = Math.max(0, Math.round(w / 2 * Math.pow((j + 1) / h, .75))), y = Y0 + 2 - h + j; for (let i = -half; i <= half; i++) { let c = i < -half / 3 ? l : i > half / 3 ? d : m; if (j % 4 === 3 && j < h - 1) c = c === l ? m : c === m ? d : dd; for (let k = 0; k < shade; k++) c = c === l ? m : c === m ? d : dd; px(cx + i, y, c); } } for (let i = -Math.round(w / 2); i <= Math.round(w / 2); i++) px(cx + i, Y0 + 2, dd); });
     row([[22, 9], [34, 12], [46, 14], [58, 14], [70, 12], [82, 9]].map(([x, h]) => [x - (x > 50 ? 4 : 0) + (x > 50 ? 0 : 0), h]).sort((a, b) => a[0] - b[0]), 11, 1); row([[15, 4], [26, 6], [38, 7], [50, 8], [62, 7], [74, 6], [85, 4]], 8, 0);
     rect(49, Y0 - 8, 3, 3, ty.gem[1]); px(49, Y0 - 8, ty.gem[0]); px(51, Y0 - 6, ty.gem[2]); }
+  if (V.top === "plates") for (const y of [40, 64, 88]) for (const [x, dir] of [[X0, -1], [X1, 1]]) for (let j = 0; j < 5; j++) for (let i = 0; i < 3 - Math.abs(j - 2); i++) px(x + dir * (i + 1), y + j, i === 0 ? m : i === 1 ? l : "#ffffff");
   // PASS 10: corner rivets, glints, and the bottom gem
   for (const [x, y] of [[X0 + 3, Y0 + 3], [X1 - 3, Y0 + 3], [X0 + 3, Y1 - 3], [X1 - 3, Y1 - 3]]) { rect(x - 1, y - 1, 3, 3, l); px(x, y, m); px(x + 1, y + 1, d); px(x - 1, y - 1, "#ffffff"); }
   for (const [x, y] of [[X0 + 3, 56], [X1 - 3, 56], [X0 + 3, 126], [X1 - 3, 126]]) { rect(x - 1, y - 1, 3, 3, m); px(x - 1, y - 1, l); px(x + 1, y + 1, dd); }
