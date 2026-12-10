@@ -1083,15 +1083,26 @@ const staticGround = (() => {
   drawCrack(390, 302, 22, 2.5);
   drawCrack(310, 326, 26, 0.25);
 
-  // --- DETAILED FOSSILS (4-tone bone shading + dark 33 outline + age-tone variants) ---
+  // --- DETAILED FOSSILS (4-tone bone shading + dark 33 outline + soft soil cast shadow) ---
   // tones = [deepShadow, shade, mid, highlight]
-  const TONE_IVORY = [36, 37, 38, 39];
-  const TONE_AGED  = [35, 36, 37, 38];
-  const TONE_PALE  = [36, 37, 38, 7];
+  const TONE_IVORY = [37, 38, 39, 7];
+  const TONE_AGED  = [36, 37, 38, 39];
+  const TONE_PALE  = [37, 38, 39, 7];
 
   const renderFossil = (maskSet, holeSet = new Set(), tones = TONE_IVORY) => {
     const [cDeep, cShade, cMid, cHi] = tones;
     const key = (x, y) => `${x},${y}`;
+    // 0. Soft cast shadow onto soil (+2,+2 offset) for high contrast & embedded depth
+    for (const k of maskSet) {
+      const [x, y] = k.split(",").map(Number);
+      for (const [sx, sy] of [[2, 2], [2, 1], [1, 2], [3, 2], [2, 3]]) {
+        const nk = key(x + sx, y + sy);
+        if (!maskSet.has(nk)) {
+          const cur = b[(y + sy) * W + (x + sx)];
+          if (cur >= 34 && cur <= 36) putG(x + sx, y + sy, cur === 36 ? 34 : 33);
+        }
+      }
+    }
     // 1. Crisp 1px dark outline around entire silhouette
     for (const k of maskSet) {
       const [x, y] = k.split(",").map(Number);
@@ -1169,59 +1180,77 @@ const staticGround = (() => {
     renderFossil(m, holes, TONE_IVORY);
 
     // Extra brow-ridge highlight & jaw-hinge crease detail
-    for (let x = 61; x <= 72; x++) putG(x, 296, 39);
+    for (let x = 61; x <= 72; x++) putG(x, 296, 7);
     putG(52, 318, 33); putG(53, 319, 36); putG(54, 320, 36);
 
+    // Dark recessed mouth cavity behind teeth so both rows pop cleanly
+    for (let y = 316; y <= 324; y++) {
+      for (let x = 66; x <= 97; x++) {
+        if (!m.has(`${x},${y}`)) putG(x, y, 33);
+      }
+    }
+
     // Individual conical T. rex teeth with bright highlight + dark gaps
-    const upperTeeth = [73, 77, 81, 85, 89, 93, 97];
+    const upperTeeth = [71, 75, 79, 83, 87, 91, 95, 98];
     for (let i = 0; i < upperTeeth.length; i++) {
       const tx = upperTeeth[i];
-      const len = i < 4 ? 4 : 3;
+      const len = i < 5 ? 4 : 3;
       putG(tx - 1, 316, 33);
       for (let dy = 0; dy < len; dy++) {
-        putG(tx, 316 + dy, dy < 2 ? 39 : 38);
-        if (dy < len - 1) putG(tx + 1, 316 + dy, 37);
+        putG(tx, 316 + dy, dy < 2 ? 7 : 39);
+        if (dy < len - 1) putG(tx + 1, 316 + dy, 38);
       }
       putG(tx, 316 + len, 33);
     }
-    const lowerTeeth = [75, 79, 83, 87, 91];
+    const lowerTeeth = [73, 77, 81, 85, 89, 93];
     for (const tx of lowerTeeth) {
-      putG(tx, 324, 39);
-      putG(tx, 323, 39);
-      putG(tx + 1, 324, 37);
+      putG(tx, 325, 39);
+      putG(tx, 324, 7);
+      putG(tx, 323, 7);
+      putG(tx + 1, 324, 38);
       putG(tx - 1, 324, 33);
     }
   }
 
-  // FOSSIL 2 (Left-mid): Articulated Dinosaur Ribcage at (114..186, 306..348)
+  // FOSSIL 2 (Left-mid): Anatomically convincing Curved Ribcage & Spine at (114..188, 304..346)
   {
     const m = new Set(), grooves = new Set();
-    // 8 articulated dorsal vertebrae with upward neural spines
+    // 1. Continuous arched dorsal spine (8 articulated vertebrae connected cleanly)
+    const spineY = (u) => 310 - Math.sin(u * Math.PI) * 5 + u * 5;
+    for (let i = 0; i <= 68; i++) {
+      const u = i / 68;
+      const sx = 116 + u * 68;
+      const sy = spineY(u);
+      addDisc(m, sx, sy, 2.3 - u * 0.45);
+    }
     for (let v = 0; v < 8; v++) {
       const u = v / 7;
-      const vx = 117 + u * 64;
-      const vy = 313 + Math.sin(u * 2.5) * 4.5;
-      addDisc(m, vx, vy, 2.6 - u * 0.4);
-      // Upward neural spine
-      addLine(m, vx - 0.5, vy - 2, vx - 1.5, vy - 6 + u * 1.5, 1.1);
-      // Intervertebral dark groove between vertebrae
+      const vx = 117 + u * 66;
+      const vy = spineY(u);
+      // Rounded vertebral centrum bulge + angled neural spine
+      addDisc(m, vx, vy, 2.8 - u * 0.45);
+      addLine(m, vx, vy - 2, vx + 1.5, vy - 6.5 + u * 1.8, 1.15);
+      // Subtle top/bottom intervertebral notch (keeps spine continuous)
       if (v > 0) {
-        for (let dy = -2; dy <= 2; dy++) grooves.add(`${Math.round(vx - 4)},${Math.round(vy + dy)}`);
+        grooves.add(`${Math.round(vx - 4.5)},${Math.round(vy - 2)}`);
+        grooves.add(`${Math.round(vx - 4.5)},${Math.round(vy + 2)}`);
       }
     }
-    // 7 curved ribs of varying length & curvature sweeping downward
-    const ribLens = [14, 20, 24, 25, 22, 18, 13];
+    // 2. 7 graduated ribs curving naturally around the chest cavity (barrel-chested C-curves)
+    const ribLens = [14, 21, 26, 27, 23, 18, 12];
+    const ribSweeps = [7, 11, 13, 13, 11, 8, 5];
     for (let r = 0; r < 7; r++) {
-      const uRib = r / 6;
-      const rx0 = 120 + uRib * 56;
-      const ry0 = 314 + Math.sin(uRib * 2.5) * 4.5;
+      const uRib = (r + 0.35) / 7;
+      const rx0 = 117 + uRib * 64;
+      const ry0 = spineY(uRib) + 1.5;
       const ribLen = ribLens[r];
-      const curve = 5.5 + (r === 2 || r === 3 ? 2.5 : 0);
-      for (let i = 0; i <= 20; i++) {
-        const u = i / 20;
-        const x = rx0 - Math.sin(u * Math.PI * 0.92) * curve + u * 3.5;
-        const y = ry0 + u * ribLen;
-        addDisc(m, x, y, 1.65 - u * 0.65);
+      const sweep = ribSweeps[r];
+      for (let i = 0; i <= 24; i++) {
+        const u = i / 24;
+        // Sweep back-and-down, then curve forward toward the sternum at the tip
+        const x = rx0 - Math.sin(u * Math.PI * 0.95) * sweep + Math.pow(u, 2.2) * (sweep * 0.55);
+        const y = ry0 + Math.pow(u, 0.92) * ribLen;
+        addDisc(m, x, y, 1.55 - u * 0.65);
       }
     }
     renderFossil(m, grooves, TONE_IVORY);
@@ -1305,91 +1334,112 @@ const staticGround = (() => {
     renderFossil(m, new Set(), TONE_AGED);
   }
 
-  // FOSSIL 6 (Far-left mid): Curved Raptor Sickle Claw at (22, 310)
+  // FOSSIL 6 (Far-left mid): Bold Curved Raptor Sickle Claw at (22, 310)
   {
-    const m = new Set(), groove = new Set();
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24;
-      const ang = -0.7 + u * 2.15;
-      const x = 18 + Math.cos(ang) * (10 - u * 1.5);
-      const y = 312 + Math.sin(ang) * (11 - u * 1.5);
-      const r = 3.2 * (1 - u * 0.78);
-      addDisc(m, x, y, Math.max(0.6, r));
-      if (u > 0.15 && u < 0.78) groove.add(`${Math.round(x)},${Math.round(y)}`);
+    const m = new Set();
+    for (let i = 0; i <= 28; i++) {
+      const u = i / 28;
+      const ang = -0.85 + u * 2.25;
+      const x = 16 + Math.cos(ang) * (12.5 - u * 1.5);
+      const y = 313 + Math.sin(ang) * (13.0 - u * 1.5);
+      const r = 4.0 * (1 - u * 0.78);
+      addDisc(m, x, y, Math.max(0.7, r));
     }
-    // Knuckle base of claw
-    addDisc(m, 23, 303, 3.3);
-    renderFossil(m, groove, TONE_PALE);
+    // Broad sculpted knuckle base of claw
+    addDisc(m, 23, 302, 4.4);
+    addDisc(m, 20, 304, 3.8);
+    renderFossil(m, new Set(), TONE_IVORY);
+    // Subtle curved blood groove along outer flank (37 shade, doesn't split the blade)
+    for (let i = 4; i <= 21; i++) {
+      const u = i / 28;
+      const ang = -0.85 + u * 2.25;
+      const x = Math.round(16 + Math.cos(ang) * (12.2 - u * 1.5));
+      const y = Math.round(313 + Math.sin(ang) * (12.7 - u * 1.5));
+      if (m.has(`${x},${y}`)) putG(x, y, 36);
+    }
   }
 
-  // FOSSIL 7 (Left-upper): 3-Toed Dino Footprint impression at (160, 294)
+  // FOSSIL 7 (Left-upper): Bold 3-Toed Dino Footprint impression at (162, 294)
   {
-    const cx = 160, cy = 295;
-    // Recessed dark footprint cast with subtle rim highlight
+    const cx = 162, cy = 295;
+    const fp = new Set();
+    // 3 thick tapered toes with pointed claw tips + broad heel pad
     const toes = [
-      [cx - 8, cy - 6, cx - 2, cy + 1],
-      [cx, cy - 9, cx, cy + 2],
-      [cx + 8, cy - 6, cx + 2, cy + 1],
+      [cx - 3, cy + 1, cx - 11, cy - 8, 2.3, 0.8],
+      [cx,     cy + 1, cx,      cy - 11, 2.5, 0.9],
+      [cx + 3, cy + 1, cx + 11, cy - 8, 2.3, 0.8],
     ];
-    for (const [x0, y0, x1, y1] of toes) {
-      const steps = 10;
-      for (let i = 0; i <= steps; i++) {
-        const u = i / steps;
-        const x = Math.round(x0 + (x1 - x0) * u);
-        const y = Math.round(y0 + (y1 - y0) * u);
-        putG(x, y, 33);
-        putG(x + 1, y, 33);
-        putG(x, y + 1, 34);
-        if (i > 1) putG(x - 1, y - 1, 37); // subtle lit rim on upper-left edge
+    for (const [x0, y0, x1, y1, r0, r1] of toes) {
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        addDisc(fp, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, r0 + (r1 - r0) * u);
       }
     }
-    // Heel pad
-    for (let dy = 0; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
-        if (dx * dx + dy * dy <= 9) putG(cx + dx, cy + 2 + dy, 33);
+    addDisc(fp, cx, cy + 3, 4.5);
+    // Raised lit mud rim around the recessed footprint (top-left bright, bottom-right dark)
+    for (const k of fp) {
+      const [x, y] = k.split(",").map(Number);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]]) {
+        if (!fp.has(`${x + dx},${y + dy}`)) {
+          putG(x + dx, y + dy, (dx + dy > 0) ? 38 : 34);
+        }
       }
+    }
+    // Deep dark recessed impression interior
+    for (const k of fp) {
+      const [x, y] = k.split(",").map(Number);
+      const isEdge = !fp.has(`${x - 1},${y - 1}`);
+      putG(x, y, isEdge ? 33 : 34);
     }
   }
 
-  // FOSSIL 8 (Right-upper): Segmented Trilobite at (508, 296)
+  // FOSSIL 8 (Right-upper): Bold Segmented Trilobite at (504, 294)
   {
     const m = new Set(), grooves = new Set();
-    const cx = 508, cy = 296;
-    // Cephalon (head shield)
-    for (let dy = -5; dy <= 0; dy++) {
-      for (let dx = -7; dx <= 7; dx++) {
-        if ((dx / 7.2) ** 2 + ((dy + 1) / 4.8) ** 2 <= 1) m.add(`${cx + dx},${cy + dy}`);
+    const cx = 504, cy = 294;
+    // Wide crescent cephalon (head shield) with genal spines
+    for (let dy = -7; dy <= 1; dy++) {
+      for (let dx = -10; dx <= 10; dx++) {
+        if ((dx / 10.2) ** 2 + ((dy + 1.5) / 6.2) ** 2 <= 1) m.add(`${cx + dx},${cy + dy}`);
       }
     }
-    // Segmented thorax + pygidium tapering down
-    for (let seg = 0; seg < 5; seg++) {
-      const sy = cy + 1 + seg * 2;
-      const hw = Math.round(6.5 - seg * 0.85);
+    addLine(m, cx - 9, cy, cx - 11, cy + 5, 1.0);
+    addLine(m, cx + 9, cy, cx + 11, cy + 5, 1.0);
+    // 6 segmented thoracic rings + tapering pygidium
+    for (let seg = 0; seg < 6; seg++) {
+      const sy = cy + 2 + seg * 2.3;
+      const hw = Math.round(9.2 - seg * 1.1);
       for (let dx = -hw; dx <= hw; dx++) {
-        m.add(`${cx + dx},${sy}`);
-        m.add(`${cx + dx},${sy + 1}`);
+        m.add(`${cx + dx},${Math.round(sy)}`);
+        m.add(`${cx + dx},${Math.round(sy + 1)}`);
       }
-      // Horizontal segment groove
-      for (let dx = -hw + 1; dx <= hw - 1; dx++) grooves.add(`${cx + dx},${sy + 1}`);
+      for (let dx = -hw + 1; dx <= hw - 1; dx++) grooves.add(`${cx + dx},${Math.round(sy + 1)}`);
     }
-    // Axial lobe grooves (3-lobed trilobite body)
-    for (let y = cy - 2; y <= cy + 9; y++) {
-      grooves.add(`${cx - 2},${y}`);
-      grooves.add(`${cx + 2},${y}`);
+    // Prominent 3-lobed axial grooves + raised eye ridges
+    for (let y = cy - 4; y <= cy + 13; y++) {
+      grooves.add(`${cx - 3},${y}`);
+      grooves.add(`${cx + 3},${y}`);
     }
-    renderFossil(m, grooves, TONE_AGED);
+    renderFossil(m, grooves, TONE_IVORY);
+    // Two dark compound eyes on head shield
+    putG(cx - 5, cy - 2, 33); putG(cx - 5, cy - 3, 33);
+    putG(cx + 5, cy - 2, 33); putG(cx + 5, cy - 3, 33);
   }
 
-  // FOSSIL 9 (Far-right bottom): Articulated Vertebrae Chain at (600..630, 334..348)
+  // FOSSIL 9 (Far-right bottom): Bold Articulated Tail Vertebrae Chain at (592..634, 332..352)
   {
     const m = new Set(), grooves = new Set();
-    for (let i = 0; i < 4; i++) {
-      const vx = 602 + i * 8;
-      const vy = 335 + i * 3.5;
-      const r = 2.8 - i * 0.3;
+    for (let i = 0; i < 5; i++) {
+      const vx = 594 + i * 9.5;
+      const vy = 334 + i * 3.8;
+      const r = 3.5 - i * 0.35;
+      // Spool-shaped vertebral centrum
       addDisc(m, vx, vy, r);
-      addLine(m, vx, vy - 1, vx + 1, vy - 4.5 + i * 0.5, 0.9);
-      if (i > 0) grooves.add(`${Math.round(vx - 3)},${Math.round(vy - 1)}`);
+      addDisc(m, vx + 2.5, vy + 1, r * 0.85);
+      // Upward neural spine & downward chevron
+      addLine(m, vx, vy - 1, vx + 1.5, vy - 6.5 + i * 0.6, 1.25);
+      addLine(m, vx + 1, vy + 2, vx + 3, vy + 6.5 - i * 0.5, 1.0);
+      if (i > 0) grooves.add(`${Math.round(vx - 3.5)},${Math.round(vy - 1)}`);
     }
     renderFossil(m, grooves, TONE_IVORY);
   }

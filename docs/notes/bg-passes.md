@@ -64,5 +64,17 @@
 - **Weakness**: Smoke underside and lake lava reflection were slightly muted compared to the brighter crater and lava rivers.
 - **Fix**: Intensified pyroclastic underlighting (`22`/`21`/`14`) on the lower smoke billows and expanded the lake lava reflection with bright `23` hot-yellow shimmer streaks and secondary delta reflections.
 
+## Pass 16 — Soft soil cast shadows, higher bone contrast & refined T. rex skull
+- **Weakness**: Fossils had moderate contrast against the brown strata and lacked cast shadows onto the soil; T. rex lower teeth blended into the jaw.
+- **Fix**: Added a +2,+2 soft drop shadow onto the soil in `renderFossil`, lifted `TONE_IVORY` to `[37, 38, 39, 7]`, and added a dark recessed mouth cavity behind the T. rex upper and lower teeth rows.
+
+## Pass 17 — Anatomically convincing curved ribcage & continuous spine
+- **Weakness**: Ribcage read like a disconnected rake with nearly identical vertical prongs.
+- **Fix**: Rebuilt the ribcage with a continuous arched dorsal spine, rounded vertebral centra, angled neural spines, and 7 graduated barrel-chested C-curved ribs sweeping around the chest cavity.
+
+## Pass 18 — Bigger, bolder raptor claw, footprint, trilobite & vertebrae chain
+- **Weakness**: Trilobite, vertebrae chain, claw, and footprint were too small and low-contrast to read at a glance.
+- **Fix**: Enlarged and resculpted all four: bold sickle claw with knuckle base, recessed 3-toed dino footprint with lit mud rim, larger 3-lobed trilobite with genal spines and compound eyes, and 5 articulated caudal vertebrae with neural spines and chevrons.
+
 
 
