@@ -42,4 +42,4 @@ function dug() { const g = Array.from({ length: N }, () => Array(N).fill(null));
   const o = g.map((r) => r.slice()); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y][x] === null) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = g[y + dy] && g[y + dy][x + dx]; if (v && v !== K) { o[y][x] = K; break; } } return o; }
 if (require.main === module) { const out = process.argv[2] || "assets/ui/fossil"; fs.mkdirSync(out, { recursive: true }); const stones = Object.keys(STONE); Object.keys(FOSSILS).forEach((n, i) => { stones.forEach((st, j) => write(out, `fossil_${n}_${st}`, outlineTile(fossilTile(n, st, i * 7 + j, false)))); write(out, `fossil_${n}_hot`, outlineTile(fossilTile(n, "sand", i, true))); }); write(out, "fossil_dug", dug()); console.log("ok", out); }
 function outlineTile(g) { return g; }
-module.exports = { fossilTile, dug, FOSSILS, STONE };
+module.exports = { fossilTile, dug, FOSSILS, STONE, slab, write, N, K };
