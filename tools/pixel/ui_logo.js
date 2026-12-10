@@ -1,0 +1,613 @@
+// Pixel-art "DINO DANGER" logo generator (224x84 art px, 32-frame seamless loop).
+// node tools/pixel/ui_logo.js [outDir]
+//   -> logo.png (static, 3x = 672x252)
+//   -> logo_sheet.png (32 frames side-by-side at 1x = 7168x84, transparent bg)
+//   -> logo_preview.gif (32 frames at 2x = 448x168, 8 fps)
+const fs = require("fs");
+const path = require("path");
+const { png, hex, rnd, K } = require("./ui_fossil.js");
+
+const W = 224, H = 84, FRAMES = 32, SC = 3;
+const TAU = Math.PI * 2;
+
+// Palette for indexed GIF + RGBA PNG
+const PAL = {
+  // Transparent
+  ".": null,
+  // Outline
+  "K": "#17120d",
+  // Dark volcanic basalt backing
+  "b0": "#4d5360", "b1": "#363b46", "b2": "#242832", "b3": "#181a22",
+  // Sandstone / carved fossil stone ("DINO")
+  "s0": "#fff6dc", "s1": "#ecdcae", "s2": "#d6c08a", "s3": "#b09860", "s4": "#6e5a34", "s5": "#47371e",
+  // Fiery lava / carved magma ("DANGER")
+  "f0": "#fff9c4", "f1": "#ffe26a", "f2": "#ffab2e", "f3": "#e85d1a", "f4": "#a82a14", "f5": "#5e150c",
+  // Dino green
+  "g0": "#b8f0c8", "g1": "#6dc48a", "g2": "#3a8454", "g3": "#1d4f30", "g4": "#11301d",
+  // Dino belly / teeth / bone
+  "w0": "#fffdf2", "w1": "#efe5c8", "w2": "#c4b58e", "w3": "#867652",
+  // Eye amber
+  "e0": "#fff7a0", "e1": "#ffbb22", "e2": "#b85a00",
+  // Egg (speckled orange-cream)
+  "o0": "#fff0d0", "o1": "#ffc680", "o2": "#ff9440", "o3": "#c9581a",
+  // Claw scratch highlight
+  "c0": "#9aa4b4", "c1": "#111318",
+  // Preview backdrop (GIF only)
+  "bg": "#1c2b3a",
+};
+
+// Chunky 11-row bitmap font for bold carved letters (each letter 10-12 cols wide, 11 rows tall -> scaled 2x = 22px tall)
+const GLYPHS = {
+  D: [
+    "1111111100",
+    "1111111110",
+    "1110001111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110001111",
+    "1111111110",
+    "1111111100",
+  ],
+  I: [
+    "1111111",
+    "1111111",
+    "0011100",
+    "0011100",
+    "0011100",
+    "0011100",
+    "0011100",
+    "0011100",
+    "0011100",
+    "1111111",
+    "1111111",
+  ],
+  N: [
+    "1110000111",
+    "1111000111",
+    "1111100111",
+    "1111110111",
+    "1110111111",
+    "1110011111",
+    "1110001111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+  ],
+  O: [
+    "0011111100",
+    "0111111110",
+    "1111001111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1111001111",
+    "0111111110",
+    "0011111100",
+  ],
+  A: [
+    "0001111000",
+    "0011111100",
+    "0111001110",
+    "1110000111",
+    "1110000111",
+    "1111111111",
+    "1111111111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+    "1110000111",
+  ],
+  G: [
+    "0011111110",
+    "0111111111",
+    "1111000000",
+    "1110000000",
+    "1110000000",
+    "1110011111",
+    "1110011111",
+    "1110000111",
+    "1111001111",
+    "0111111111",
+    "0011111110",
+  ],
+  E: [
+    "111111111",
+    "111111111",
+    "111000000",
+    "111000000",
+    "111111100",
+    "111111100",
+    "111000000",
+    "111000000",
+    "111000000",
+    "111111111",
+    "111111111",
+  ],
+  R: [
+    "1111111100",
+    "1111111110",
+    "1110001111",
+    "1110000111",
+    "1110001111",
+    "1111111110",
+    "1111111000",
+    "1110011100",
+    "1110001110",
+    "1110000111",
+    "1110000111",
+  ],
+};
+
+function makeGrid() {
+  return Array.from({ length: H }, () => Array(W).fill("."));
+}
+
+function px(g, x, y, c) {
+  const ix = Math.round(x), iy = Math.round(y);
+  if (ix >= 0 && ix < W && iy >= 0 && iy < H) g[iy][ix] = c;
+}
+
+function get(g, x, y) {
+  if (x < 0 || x >= W || y < 0 || y >= H) return ".";
+  return g[y][x];
+}
+
+function outline(g, col = "K") {
+  const o = g.map((r) => r.slice());
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (g[y][x] !== ".") continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const v = get(g, x + dx, y + dy);
+        if (v !== "." && v !== col) { o[y][x] = col; break; }
+      }
+    }
+  }
+  return o;
+}
+
+// Draw irregular carved stone tablet backing behind the words (arched top, warm sandstone rim)
+function drawBacking(g, pulse) {
+  const x0 = 14, x1 = W - 15, y0 = 16, y1 = H - 7;
+  for (let y = y0; y <= y1; y++) {
+    // Taper inward near the top so the slab hugs "DINO" above and widens for "DANGER" below
+    const topT = Math.max(0, (42 - y) / 26); // 1 at top, 0 below y=42
+    const inset = Math.round(topT * topT * 24);
+    const lx = x0 + inset, rx = x1 - inset;
+    for (let x = lx; x <= rx; x++) {
+      const dl = x - lx, dr = rx - x, dt = y - y0, db = y1 - y;
+      const edgeNoiseL = Math.round(Math.sin(y * 0.35) * 1.5 + (rnd(y, 11) - 0.5) * 1.5);
+      const edgeNoiseR = Math.round(Math.cos(y * 0.31) * 1.5 + (rnd(y, 23) - 0.5) * 1.5);
+      const edgeNoiseT = Math.round(Math.sin(x * 0.12) * 1.2);
+      const edgeNoiseB = Math.round(Math.cos(x * 0.14) * 1.2);
+      if (dl < 2 + edgeNoiseL || dr < 2 + edgeNoiseR || dt < 1 + edgeNoiseT || db < 1 + edgeNoiseB) continue;
+      const cx = Math.min(dl, dr), cy = Math.min(dt, db);
+      if (cx + cy < 7) continue;
+
+      const e = Math.min(dl - edgeNoiseL, dr - edgeNoiseR, dt - edgeNoiseT, db - edgeNoiseB);
+      const lit = dt < db && dl < dr + 24;
+      let c = "b2";
+      // Carved sandstone outer rim (matches game fossil slabs) around dark volcanic core
+      if (e <= 3) c = lit ? "s2" : "s4";
+      else if (e <= 5) c = lit ? "s3" : "s5";
+      else if (e <= 6) c = "b3";
+      else if (rnd(x * 3, y * 5) < 0.07) c = rnd(x, y) > 0.5 ? "b1" : "b3";
+      g[y][x] = c;
+    }
+  }
+
+  // Glowing lava fissure cracks in the lower half of the stone backing
+  const cracks = [
+    [[26, 60], [40, 56], [54, 62], [66, 58]],
+    [[154, 58], [168, 63], [182, 56], [198, 60]],
+    [[88, 70], [104, 66], [120, 71], [136, 66]],
+  ];
+  const hot = pulse > 0.5 ? "f1" : "f2";
+  const warm = pulse > 0.35 ? "f2" : "f3";
+  for (const pts of cracks) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+      const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+      for (let s = 0; s <= n; s++) {
+        const x = Math.round(ax + (bx - ax) * s / n);
+        const y = Math.round(ay + (by - ay) * s / n);
+        if (get(g, x, y) !== ".") {
+          px(g, x, y, hot);
+          if (get(g, x, y + 1) !== ".") px(g, x, y + 1, warm);
+          if (get(g, x, y - 1) !== ".") px(g, x, y - 1, "f4");
+        }
+      }
+    }
+  }
+
+  // Three diagonal claw scratches on the right edge of the slab
+  for (let k = 0; k < 3; k++) {
+    const sx = 178 + k * 6, sy = 21 + k * 2;
+    for (let t = 0; t < 16; t++) {
+      const x = Math.round(sx + t * 0.75);
+      const y = Math.round(sy + t * 1.15);
+      if (get(g, x, y) !== ".") {
+        px(g, x, y, "c1");
+        if (get(g, x + 1, y) !== ".") px(g, x + 1, y, "c0");
+      }
+    }
+  }
+}
+
+// Draw a word using the chunky bitmap font at 2x art-pixel scale with 3D extrusion, bevel, and dark outline
+function drawWord(g, word, cx, yTop, scaleX, scaleY, ramp, extrudeDepth, crackSeed, pulse) {
+  const gap = 3;
+  const totalW = word.split("").reduce((acc, ch, idx) => acc + GLYPHS[ch][0].length * scaleX + (idx ? gap : 0), 0);
+  let curX = Math.round(cx - totalW / 2);
+
+  // Build mask of all letter pixels
+  const mask = new Set();
+  const key = (x, y) => `${x},${y}`;
+  const letterBounds = [];
+
+  for (const ch of word) {
+    const gl = GLYPHS[ch];
+    const gw = gl[0].length, gh = gl.length;
+    for (let r = 0; r < gh; r++) {
+      for (let c = 0; c < gw; c++) {
+        if (gl[r][c] !== "1") continue;
+        for (let sy = 0; sy < scaleY; sy++) {
+          for (let sx = 0; sx < scaleX; sx++) {
+            mask.add(key(curX + c * scaleX + sx, yTop + r * scaleY + sy));
+          }
+        }
+      }
+    }
+    letterBounds.push([curX, yTop, gw * scaleX, gh * scaleY]);
+    curX += gw * scaleX + gap;
+  }
+
+  // 1. Dark K outline around extruded + face silhouette
+  const extMask = new Set(mask);
+  for (const k of mask) {
+    const [x, y] = k.split(",").map(Number);
+    for (let d = 1; d <= extrudeDepth; d++) extMask.add(key(x + Math.floor(d * 0.4), y + d));
+  }
+  for (const k of extMask) {
+    const [x, y] = k.split(",").map(Number);
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) <= 3 && !extMask.has(key(x + dx, y + dy))) {
+          px(g, x + dx, y + dy, "K");
+        }
+      }
+    }
+  }
+
+  // 2. 3D extrusion (deep shadow)
+  for (const k of mask) {
+    const [x, y] = k.split(",").map(Number);
+    for (let d = extrudeDepth; d >= 1; d--) {
+      const ex = x + Math.floor(d * 0.4), ey = y + d;
+      if (!mask.has(key(ex, ey))) {
+        px(g, ex, ey, d >= extrudeDepth - 1 ? ramp[5] : ramp[4]);
+      }
+    }
+  }
+
+  // 3. Letter face with top-lit bevel + gradient + carved stone texture
+  const ghPx = 11 * scaleY;
+  for (const k of mask) {
+    const [x, y] = k.split(",").map(Number);
+    const relY = (y - yTop) / ghPx;
+    const topEdge = !mask.has(key(x, y - 1)) || !mask.has(key(x, y - 2));
+    const leftEdge = !mask.has(key(x - 1, y));
+    const botEdge = !mask.has(key(x, y + 1));
+    const rightEdge = !mask.has(key(x + 1, y));
+
+    let col;
+    if (topEdge && !botEdge) col = ramp[0];
+    else if (leftEdge && relY < 0.6) col = ramp[1];
+    else if (botEdge || rightEdge) col = ramp[4];
+    else if (relY < 0.35) col = ramp[1];
+    else if (relY < 0.7) col = ramp[2];
+    else col = ramp[3];
+
+    // Subtle stone speckling / warm magma pulse
+    if (!topEdge && !botEdge && rnd(x * 7 + crackSeed, y * 11) < 0.08) {
+      col = relY < 0.5 ? ramp[1] : ramp[3];
+    }
+    if (pulse > 0 && !topEdge && !botEdge && relY > 0.35 && relY < 0.65 && pulse > 0.55) {
+      col = ramp[1];
+    }
+    px(g, x, y, col);
+  }
+}
+
+// Cute-fierce T-Rex head peeking over top-left of "DINO"
+function drawDinoHead(g, ox, oy, blink) {
+  // Snout + head oval
+  const head = makeGrid();
+  const fillEll = (cx, cy, rx, ry, fn) => {
+    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+      for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+        const nx = (x - cx) / rx, ny = (y - cy) / ry;
+        if (nx * nx + ny * ny <= 1) {
+          const lum = -(nx * 0.4 + ny * 0.6);
+          const c = fn ? fn(nx, ny, lum) : (lum > 0.45 ? "g0" : lum > 0.05 ? "g1" : lum > -0.35 ? "g2" : "g3");
+          px(head, x, y, c);
+        }
+      }
+    }
+  };
+
+  // Neck + back of head + snout
+  fillEll(ox + 10, oy + 14, 7, 8);
+  fillEll(ox + 19, oy + 11, 9, 5.5);
+  // Dark mouth opening + lower green jaw
+  for (let x = ox + 14; x <= ox + 26; x++) {
+    px(head, x, oy + 15, "g4");
+    px(head, x, oy + 16, "g4");
+    px(head, x, oy + 17, "g3");
+  }
+  fillEll(ox + 18, oy + 19, 6.5, 2.2, (nx, ny) => (ny > 0.1 ? "g3" : "g2"));
+
+  // Dorsal spikes on top of head
+  for (let i = 0; i < 3; i++) {
+    const sx = ox + 5 + i * 4, sy = oy + 5 - (i === 1 ? 1 : 0);
+    px(head, sx, sy, "f2");
+    px(head, sx, sy + 1, "f3");
+    px(head, sx + 1, sy + 1, "f3");
+  }
+
+  // Sharp white teeth along upper jaw
+  for (let i = 0; i < 3; i++) {
+    const tx = ox + 16 + i * 4, ty = oy + 15;
+    px(head, tx, ty, "w0");
+    px(head, tx + 1, ty, "w1");
+    px(head, tx, ty + 1, "w0");
+  }
+
+  // Nostril
+  px(head, ox + 24, oy + 9, "g4");
+
+  // Eye (blinks on frames 14..16)
+  if (blink) {
+    for (let x = ox + 13; x <= ox + 16; x++) px(head, x, oy + 10, "g4");
+  } else {
+    px(head, ox + 13, oy + 9, "e1"); px(head, ox + 14, oy + 9, "e0"); px(head, ox + 15, oy + 9, "e1");
+    px(head, ox + 13, oy + 10, "e2"); px(head, ox + 14, oy + 10, "K"); px(head, ox + 15, oy + 10, "e1");
+    px(head, ox + 13, oy + 11, "e2"); px(head, ox + 14, oy + 11, "e1"); px(head, ox + 15, oy + 11, "e2");
+  }
+
+  // Composite outlined dino head onto main grid
+  const out = outline(head, "K");
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (out[y][x] !== ".") g[y][x] = out[y][x];
+    }
+  }
+}
+
+// Speckled dino egg peeking on top-right
+function drawEgg(g, cx, cy, pulse) {
+  const eg = makeGrid();
+  const rx = 8, ry = 10;
+  for (let y = cy - ry; y <= cy + ry; y++) {
+    for (let x = cx - rx; x <= cx + rx; x++) {
+      const u = x - cx, v = y - cy;
+      const k = 1 + 0.16 * (v / ry);
+      const nx = u / (rx * k), ny = v / ry;
+      if (Math.pow(Math.abs(nx), 2.2) + Math.pow(Math.abs(ny), 2.2) > 1) continue;
+      const d = nx * nx + ny * ny;
+      const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, d)));
+      const lum = -(nx * 0.45 + ny * 0.6) + nz * 0.66;
+      const c = lum > 0.85 ? "o0" : lum > 0.55 ? "o1" : lum > 0.25 ? "o2" : "o3";
+      px(eg, x, y, c);
+    }
+  }
+  // Speckles
+  for (const [dx, dy] of [[-3, -2], [3, 1], [-2, 4], [2, -4], [4, 4]]) {
+    px(eg, cx + dx, cy + dy, "o3");
+    px(eg, cx + dx + 1, cy + dy, "o3");
+  }
+  // Glowing zig-zag crack
+  const crCol = pulse > 0.5 ? "f0" : "f1";
+  for (const [dx, dy] of [[0, -5], [1, -3], [-1, -1], [1, 1], [0, 3]]) {
+    px(eg, cx + dx, cy + dy, crCol);
+  }
+  const out = outline(eg, "K");
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (out[y][x] !== ".") g[y][x] = out[y][x];
+    }
+  }
+}
+
+// Small bone accents on the left & right edges of the stone backing
+function drawBone(g, cx, cy) {
+  const b = makeGrid();
+  for (let x = cx - 4; x <= cx + 4; x++) {
+    px(b, x, cy - 1, "w0");
+    px(b, x, cy, "w1");
+    px(b, x, cy + 1, "w2");
+  }
+  for (const [ex, ey] of [[cx - 5, cy - 2], [cx - 5, cy + 1], [cx + 4, cy - 2], [cx + 4, cy + 1]]) {
+    px(b, ex, ey, "w0"); px(b, ex + 1, ey, "w1");
+    px(b, ex, ey + 1, "w1"); px(b, ex + 1, ey + 1, "w2");
+  }
+  const out = outline(b, "K");
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (out[y][x] !== ".") g[y][x] = out[y][x];
+}
+
+// Periodic rising ember sparks
+function drawEmbers(g, f) {
+  const seeds = [
+    { x0: 32, y0: 68, speed: 1, drift: 4, phase: 0 },
+    { x0: 74, y0: 74, speed: 1, drift: -3, phase: 7 },
+    { x0: 112, y0: 76, speed: 1, drift: 3, phase: 14 },
+    { x0: 152, y0: 72, speed: 1, drift: -4, phase: 21 },
+    { x0: 192, y0: 66, speed: 1, drift: 3, phase: 27 },
+    { x0: 54, y0: 62, speed: 1, drift: 2, phase: 11 },
+    { x0: 170, y0: 64, speed: 1, drift: -2, phase: 19 },
+  ];
+  for (const s of seeds) {
+    const t = ((f + s.phase) % FRAMES) / FRAMES; // 0..1
+    const y = Math.round(s.y0 - t * 66);
+    const x = Math.round(s.x0 + Math.sin(t * TAU) * s.drift);
+    if (y >= 2 && y < H - 2) {
+      const col = t < 0.35 ? "f0" : t < 0.7 ? "f1" : "f2";
+      px(g, x, y, col);
+      if (t < 0.5) px(g, x, y + 1, "f3");
+    }
+  }
+}
+
+function renderFrame(f) {
+  const g = makeGrid();
+  const phase = (f / FRAMES) * TAU;
+  const pulse = 0.5 + 0.5 * Math.sin(phase); // 0..1 smooth lava glow
+  const bob = Math.round(Math.sin(phase) * 0.9); // -1, 0, +1 subtle bob
+  const blink = f >= 14 && f <= 16;
+
+  // 1. Backing stone slab with lava fissures & claw scratches
+  drawBacking(g, pulse);
+
+  // 2. Bone accents on lower corners
+  drawBone(g, 24, 68);
+  drawBone(g, W - 25, 68);
+
+  // 3. Dino head peeking top-left + egg peeking top-right (subtle bob)
+  drawDinoHead(g, 36, 1 + bob, blink);
+  drawEgg(g, W - 48, 15 - bob, pulse);
+
+  // 4. "DINO" in chunky carved sandstone (top row)
+  drawWord(g, "DINO", W / 2 + 2, 16, 2, 2, ["s0", "s1", "s2", "s3", "s4", "s5"], 3, 17, 0);
+
+  // 5. "DANGER" in volcanic magma-carved stone (bottom row)
+  drawWord(g, "DANGER", W / 2, 46, 2, 2, ["f0", "f1", "f2", "f3", "f4", "f5"], 4, 41, pulse);
+
+  // 6. Outer silhouette outline
+  const finalG = outline(g, "K");
+
+  // 7. Rising ember sparks (drawn on top so they float freely)
+  drawEmbers(finalG, f);
+
+  return finalG;
+}
+
+function gridToRgba(g, scale) {
+  const sw = W * scale, sh = H * scale;
+  const buf = Buffer.alloc(sw * sh * 4);
+  for (let y = 0; y < sh; y++) {
+    const row = g[Math.floor(y / scale)];
+    for (let x = 0; x < sw; x++) {
+      const k = row[Math.floor(x / scale)];
+      const c = PAL[k];
+      if (!c) continue;
+      const v = hex(c), o = (y * sw + x) * 4;
+      buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = 255;
+    }
+  }
+  return buf;
+}
+
+function writeSheet(outFile, frames) {
+  const sw = W * frames.length, sh = H;
+  const buf = Buffer.alloc(sw * sh * 4);
+  for (let f = 0; f < frames.length; f++) {
+    const g = frames[f];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const c = PAL[g[y][x]];
+        if (!c) continue;
+        const v = hex(c), o = (y * sw + (f * W + x)) * 4;
+        buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = 255;
+      }
+    }
+  }
+  fs.writeFileSync(outFile, png(sw, sh, buf));
+}
+
+function writeGif(outFile, frames, scale = 2, delay = 12) {
+  const SW = W * scale, SH = H * scale;
+  const keys = Object.keys(PAL);
+  const idxMap = new Map();
+  const rgbList = [];
+  keys.forEach((k) => {
+    const col = k === "." ? PAL.bg : PAL[k];
+    idxMap.set(k, rgbList.length);
+    rgbList.push(hex(col));
+  });
+
+  const lzw = (idx) => {
+    const clear = 256, eoi = 257;
+    let dict = new Map(), size = 9, next = 258, cur = 0, n = 0;
+    const o = [];
+    const put = (code, bits) => {
+      cur |= code << n; n += bits;
+      while (n >= 8) { o.push(cur & 255); cur >>>= 8; n -= 8; }
+    };
+    put(clear, size);
+    let w = idx[0];
+    for (let i = 1; i < idx.length; i++) {
+      const c = idx[i], key = (w << 8) | c;
+      if (dict.has(key)) w = dict.get(key);
+      else {
+        put(w, size);
+        dict.set(key, next++);
+        if (next > (1 << size) && size < 12) size++;
+        if (next >= 4095) { put(clear, size); dict = new Map(); size = 9; next = 258; }
+        w = c;
+      }
+    }
+    put(w, size); put(eoi, size);
+    if (n > 0) o.push(cur & 255);
+    return Buffer.from(o);
+  };
+  const sub = (b) => {
+    const o = [];
+    for (let i = 0; i < b.length; i += 255) { const c = b.subarray(i, i + 255); o.push(Buffer.from([c.length]), c); }
+    o.push(Buffer.from([0]));
+    return Buffer.concat(o);
+  };
+
+  const hdr = Buffer.alloc(13);
+  hdr.write("GIF89a"); hdr.writeUInt16LE(SW, 6); hdr.writeUInt16LE(SH, 8); hdr[10] = 0xF7;
+  const gct = Buffer.alloc(768);
+  rgbList.forEach((c, i) => { gct[i * 3] = c[0]; gct[i * 3 + 1] = c[1]; gct[i * 3 + 2] = c[2]; });
+  const parts = [hdr, gct, Buffer.from([0x21, 0xFF, 0x0B, ...Buffer.from("NETSCAPE2.0"), 3, 1, 0, 0, 0])];
+  const pxBuf = new Uint8Array(SW * SH);
+
+  for (let f = 0; f < frames.length; f++) {
+    const g = frames[f];
+    for (let y = 0; y < H; y++) {
+      for (let dy = 0; dy < scale; dy++) {
+        const dstRow = (y * scale + dy) * SW;
+        for (let x = 0; x < W; x++) {
+          const ci = idxMap.get(g[y][x]) ?? 0;
+          const base = dstRow + x * scale;
+          for (let dx = 0; dx < scale; dx++) pxBuf[base + dx] = ci;
+        }
+      }
+    }
+    parts.push(Buffer.from([0x21, 0xF9, 4, 0, delay, 0, 0, 0]));
+    const id = Buffer.alloc(10); id[0] = 0x2C; id.writeUInt16LE(SW, 5); id.writeUInt16LE(SH, 7);
+    parts.push(id, Buffer.from([8]), sub(lzw(pxBuf)));
+  }
+  parts.push(Buffer.from([0x3B]));
+  fs.writeFileSync(outFile, Buffer.concat(parts));
+}
+
+if (require.main === module) {
+  const out = process.argv[2] || "assets/ui/title";
+  fs.mkdirSync(out, { recursive: true });
+  const frames = Array.from({ length: FRAMES }, (_, f) => renderFrame(f));
+  fs.writeFileSync(path.join(out, "logo.png"), png(W * SC, H * SC, gridToRgba(frames[0], SC)));
+  writeSheet(path.join(out, "logo_sheet.png"), frames);
+  writeGif(path.join(out, "logo_preview.gif"), frames, 2, 12);
+  console.log("ok", FRAMES, "frames", `${W}x${H}`, "-> " + out);
+}
+
+module.exports = { renderFrame, W, H, FRAMES };
