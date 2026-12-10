@@ -281,12 +281,28 @@ const VOLC_X = 534, VOLC_TOP = 114, CRATER_RX = 28, CRATER_RY = 7;
 // Volcano silhouette X bounds at row y (y from VOLC_TOP to WATER_Y)
 function volcBounds(y) {
   const t = clamp((y - VOLC_TOP) / (WATER_Y - VOLC_TOP), 0, 1);
-  // Concave volcanic cone curve + craggy silhouette bumps
-  const leftSlope = VOLC_X - CRATER_RX - Math.pow(t, 1.18) * 145
-    + Math.sin(t * 14) * 3.5 + Math.sin(t * 31) * 1.5;
-  const rightSlope = VOLC_X + CRATER_RX + Math.pow(t, 1.12) * 115
-    + Math.sin(t * 11 + 1.3) * 3;
+  // Asymmetric volcanic cone with craggy shoulders and irregular ridgeline
+  const leftShoulder = Math.exp(-Math.pow((t - 0.56) / 0.14, 2)) * 14;
+  const rightShoulder = Math.exp(-Math.pow((t - 0.42) / 0.13, 2)) * 10;
+  const leftSlope = VOLC_X - CRATER_RX - Math.pow(t, 1.15) * 148 - leftShoulder
+    + Math.sin(t * 17) * 3.8 + Math.sin(t * 39) * 1.9 + Math.cos(t * 7.5) * 2.5;
+  const rightSlope = VOLC_X + CRATER_RX + Math.pow(t, 1.10) * 116 + rightShoulder
+    + Math.sin(t * 13 + 1.3) * 3.2 + Math.sin(t * 33 + 0.7) * 1.6;
   return [leftSlope, rightSlope];
+}
+
+// Broken crater rim height profile (in px offset from VOLC_TOP) across normalized nx in [-1..1]
+function craterRimOffset(nx, isBack) {
+  if (isBack) {
+    // Taller jagged back wall with two craggy peaks
+    return -5.5 - Math.cos(nx * Math.PI * 0.5) * 4.5
+      + Math.sin(nx * 9.5 + 0.6) * 2.1 + Math.cos(nx * 19) * 1.1;
+  }
+  // Broken front lip with a lava-breach notch on left-center (nx ~ -0.35) and right-center (nx ~ 0.35)
+  const breachL = Math.exp(-Math.pow((nx + 0.35) / 0.18, 2)) * 3.8;
+  const breachR = Math.exp(-Math.pow((nx - 0.36) / 0.15, 2)) * 2.6;
+  return 1.5 + Math.cos(nx * Math.PI * 0.5) * 2.2
+    + Math.sin(nx * 11.2 - 0.4) * 1.3 + breachL + breachR;
 }
 
 // Precompute static faceted volcano rock (base without animated lava pulses)
@@ -296,8 +312,8 @@ const volcStatic = new Int8Array(W * H).fill(-1);
 const lavaMask = new Uint8Array(W * H);
 
 (() => {
-  // 5 radial ridges from crater rim down to base
-  const ridges = [-0.72, -0.34, 0.04, 0.42, 0.78];
+  // 6 angular radial ridges from crater rim down to base (uneven spacing for natural geology)
+  const ridges = [-0.78, -0.46, -0.14, 0.12, 0.44, 0.76];
 
   for (let y = VOLC_TOP; y <= WATER_Y + 2; y++) {
     const [lx, rx] = volcBounds(y);
@@ -307,75 +323,142 @@ const lavaMask = new Uint8Array(W * H);
     for (let x = xi0; x <= xi1; x++) {
       // Normalized horizontal coordinate across cone [-1..1]
       const u = ((x - lx) / Math.max(1, rx - lx)) * 2 - 1;
-      // Find nearest ridge and determine whether we are on its left (moonlit) or right (shaded) facet
-      let bestDist = 99, side = 0;
+      // Find nearest ridge with angular kinks (piecewise-linear feel instead of smooth sine)
+      let bestDist = 99, side = 0, ridgeIdx = 0;
       for (let i = 0; i < ridges.length; i++) {
-        // Ridges wiggle slightly down the slope
-        const rPos = ridges[i] + Math.sin(t * 8 + i * 2.1) * 0.055;
+        const kink = Math.sin(t * 11 + i * 2.3) * 0.045 + Math.sin(t * 27 + i * 4.1) * 0.018;
+        const rPos = ridges[i] + kink;
         const d = u - rPos;
         if (Math.abs(d) < bestDist) {
           bestDist = Math.abs(d);
-          side = d < 0 ? -1 : 1; // -1 = left-facing (catches moonlight), +1 = right-facing (gully shadow)
+          side = d < 0 ? -1 : 1;
+          ridgeIdx = i;
         }
       }
 
-      // Facet shading: moonlight from top-left, deep shadow in right-facing gullies
+      // Facet shading: left-facing planes catch moonlight, right-facing planes fall into gully shadow
       let c = 16;
       if (side < 0) {
-        c = bestDist < 0.08 ? 18 : 17;
+        if (bestDist < 0.055) c = 18;
+        else if (bestDist < 0.16) c = 17;
+        else c = 16;
       } else {
-        c = bestDist > 0.14 ? 15 : 16;
+        c = bestDist > 0.11 ? 15 : 16;
       }
 
-      // Outline on left/right silhouette edges
-      if (x <= xi0 + 1 || x >= xi1 - 1) c = 15;
+      // Cool moonlight rim on outer left facets
+      if (u < -0.58 && side < 0 && bestDist < 0.07 && t > 0.12) c = 24;
 
       // Crater glow reflected on upper rock near rim
-      if (t < 0.22) {
-        const glow = 1 - t / 0.22;
-        if (glow > 0.55 && side < 0 && bestDist < 0.16) c = 19;
-        else if (glow > 0.3 && c === 18) c = 19;
+      if (t < 0.25) {
+        const glow = 1 - t / 0.25;
+        if (glow > 0.5 && side < 0 && bestDist < 0.15) c = 19;
+        else if (glow > 0.28 && c === 18) c = 19;
       }
 
-      // Subtle rocky ledge striations
-      const ledge = Math.sin(y * 0.55 + u * 6) * Math.cos(x * 0.17 - y * 0.25);
-      if (ledge > 0.72 && c === 17) c = 18;
-      if (ledge < -0.75 && c === 16) c = 15;
+      // Sloped volcanic strata lines (layered lava-flow ledges)
+      const strataPhase = (y * 0.34 + (u < 0 ? u * 11 : -u * 9) + Math.sin(x * 0.06) * 2.2) % 9;
+      if (strataPhase < 1.0 && side < 0 && t > 0.18) c = (c === 17 ? 18 : c === 16 ? 17 : c);
+      else if (strataPhase > 8.1 && side > 0 && t > 0.18) c = 15;
+
+      // Craggy rock micro-texture & cracks
+      const crackNoise = Math.sin(x * 0.23 + y * 0.41 + ridgeIdx) * Math.cos(x * 0.11 - y * 0.37);
+      if (crackNoise < -0.83 && t > 0.14) c = 15;
+      else if (crackNoise > 0.85 && side < 0) c = 18;
+
+      // Outline on left/right silhouette edges + cool moonlight rim-light on left slope
+      if (x <= xi0 + 1 || x >= xi1 - 1) {
+        c = 15;
+      } else if (x <= xi0 + 4 && t > 0.08) {
+        c = (x === xi0 + 2) ? 3 : 24;
+      }
 
       volcStatic[y * W + x] = c;
     }
   }
 
-  // Carve 3 branching lava rivers snaking down from the crater lip
+  // Scree & boulders piled along the volcano base near the waterline
+  for (let i = 0; i < 28; i++) {
+    const t = 0.86 + rnd(i, 91) * 0.13;
+    const by = Math.round(VOLC_TOP + t * (WATER_Y - VOLC_TOP));
+    const [lx, rx] = volcBounds(by);
+    const bx = Math.round(lx + 6 + rnd(i, 92) * Math.max(8, rx - lx - 12));
+    const brx = 2 + Math.floor(rnd(i, 93) * 3.5);
+    const bry = 1.5 + rnd(i, 94) * 2.0;
+    for (let dy = -Math.ceil(bry) - 1; dy <= Math.ceil(bry) + 1; dy++) {
+      for (let dx = -Math.ceil(brx) - 1; dx <= Math.ceil(brx) + 1; dx++) {
+        const pxX = bx + dx, pxY = by + dy;
+        if (pxX < 0 || pxX >= W || pxY < VOLC_TOP || pxY > WATER_Y + 1) continue;
+        const d = (dx / brx) ** 2 + (dy / bry) ** 2;
+        if (d <= 1) {
+          volcStatic[pxY * W + pxX] = (dx < 0 && dy < 0) ? 18 : (dy > 0 ? 15 : 17);
+        } else if (d <= 1.45 && volcStatic[pxY * W + pxX] >= 0) {
+          volcStatic[pxY * W + pxX] = 15;
+        }
+      }
+    }
+  }
+
+  // Carve 4 branching lava rivers that thin out downslope + glowing ember pools
+  // lavaMask: 0=none, 1=bank glow, 2=cooled crust edge, 3=river orange edge, 4=molten core, 5=ember pool
   const rivers = [
     // Main left-center river
-    (t) => VOLC_X - 10 - t * 62 + Math.sin(t * 11) * 9 + Math.sin(t * 23) * 3,
+    { fn: (t) => VOLC_X - 10 - t * 64 + Math.sin(t * 11) * 9 + Math.sin(t * 23) * 3, w0: 3.8, t0: 0.0, t1: 1.0 },
     // Center-right river
-    (t) => VOLC_X + 12 + t * 38 + Math.sin(t * 9 + 1.5) * 7,
-    // Branch off main river
-    (t) => t < 0.28 ? -999 : VOLC_X - 24 - (t - 0.28) * 115 + Math.sin(t * 15) * 5,
+    { fn: (t) => VOLC_X + 13 + t * 40 + Math.sin(t * 9 + 1.5) * 7, w0: 2.8, t0: 0.0, t1: 1.0 },
+    // Left branch splitting off main river
+    { fn: (t) => VOLC_X - 24 - (t - 0.32) * 118 + Math.sin(t * 15) * 5, w0: 2.3, t0: 0.32, t1: 1.0 },
+    // Thin middle tendril splitting off main river lower down
+    { fn: (t) => VOLC_X - 42 + (t - 0.56) * 26 + Math.sin(t * 19) * 3, w0: 1.5, t0: 0.56, t1: 0.94 },
   ];
 
-  for (let y = VOLC_TOP + 4; y <= WATER_Y - 2; y++) {
+  for (let y = VOLC_TOP + 3; y <= WATER_Y - 1; y++) {
     const t = (y - VOLC_TOP) / (WATER_Y - VOLC_TOP);
     const [lx, rx] = volcBounds(y);
     for (let r = 0; r < rivers.length; r++) {
-      const cx = rivers[r](t);
+      const rv = rivers[r];
+      if (t < rv.t0 || t > rv.t1) continue;
+      const cx = rv.fn(t);
       if (cx < lx + 4 || cx > rx - 4) continue;
-      const halfW = (r === 0 ? 3.2 : r === 1 ? 2.4 : 1.8) * (1 - t * 0.35);
-      for (let dx = -7; dx <= 7; dx++) {
+      const localT = (t - rv.t0) / Math.max(0.01, rv.t1 - rv.t0);
+      const halfW = Math.max(0.85, rv.w0 * (1 - localT * 0.52));
+      for (let dx = -8; dx <= 8; dx++) {
         const x = Math.round(cx + dx);
         if (x < 0 || x >= W) continue;
         if (volcStatic[y * W + x] < 0) continue;
         const ad = Math.abs(dx);
         const idx = y * W + x;
-        if (ad <= halfW * 0.55) {
-          lavaMask[idx] = Math.max(lavaMask[idx], 3);
+        if (ad <= halfW * 0.5) {
+          lavaMask[idx] = Math.max(lavaMask[idx], 4);
         } else if (ad <= halfW) {
-          lavaMask[idx] = Math.max(lavaMask[idx], 2);
-        } else if (ad <= halfW + 3.2) {
-          lavaMask[idx] = Math.max(lavaMask[idx], 1);
+          lavaMask[idx] = Math.max(lavaMask[idx], 3);
+        } else if (ad <= halfW + 1.35) {
+          lavaMask[idx] = Math.max(lavaMask[idx], 2); // dark cooled crust edge
+        } else if (ad <= halfW + 4.2) {
+          lavaMask[idx] = Math.max(lavaMask[idx], 1); // warm ember glow on nearby rock
         }
+      }
+    }
+  }
+
+  // Glowing ember pools at branch junction and waterline deltas
+  const pools = [
+    [VOLC_X - 31, VOLC_TOP + Math.round((WATER_Y - VOLC_TOP) * 0.34), 6.5, 3.2],
+    [VOLC_X - 72, WATER_Y - 3, 9.0, 3.5],
+    [VOLC_X - 102, WATER_Y - 2, 6.5, 2.8],
+    [VOLC_X + 51, WATER_Y - 2, 6.0, 2.6],
+  ];
+  for (const [px0, py0, prx, pry] of pools) {
+    for (let dy = -Math.ceil(pry) - 2; dy <= Math.ceil(pry) + 2; dy++) {
+      for (let dx = -Math.ceil(prx) - 2; dx <= Math.ceil(prx) + 2; dx++) {
+        const x = Math.round(px0 + dx), y = Math.round(py0 + dy);
+        if (x < 0 || x >= W || y < VOLC_TOP || y > WATER_Y) continue;
+        if (volcStatic[y * W + x] < 0) continue;
+        const d = (dx / prx) ** 2 + (dy / pry) ** 2;
+        const idx = y * W + x;
+        if (d <= 0.55) lavaMask[idx] = 5;
+        else if (d <= 1.0) lavaMask[idx] = Math.max(lavaMask[idx], 3);
+        else if (d <= 1.5) lavaMask[idx] = Math.max(lavaMask[idx], 2);
       }
     }
   }
@@ -450,37 +533,63 @@ function drawVolcano(buf, f, tNorm) {
         buf[rowOff + x] = base;
       } else if (lm === 1) {
         // Reflected ember glow on adjacent rock
-        buf[rowOff + x] = (pulse > 0.5 || ((x + y) & 1) === 0) ? 19 : base;
+        buf[rowOff + x] = (pulse > 0.45 || ((x + y) & 1) === 0) ? 19 : base;
       } else if (lm === 2) {
-        // River crust / orange edge
-        const flow = ((y - f * 2) % 16 + 16) % 16;
-        buf[rowOff + x] = flow < 6 ? 21 : 20;
-      } else {
-        // Hot flowing core
+        // Dark cooled basalt crust edge framing the molten river
+        buf[rowOff + x] = ((x + y) % 5 === 0) ? 19 : 15;
+      } else if (lm === 3) {
+        // River crust / orange edge with flowing pulses
+        const flow = ((y - f * 2 + (x & 3)) % 16 + 16) % 16;
+        buf[rowOff + x] = flow < 5 ? 21 : 20;
+      } else if (lm === 4) {
+        // Hot flowing molten core
         const flow = ((y - f * 2) % 12 + 12) % 12;
         buf[rowOff + x] = flow < 3 ? 23 : flow < 7 ? 22 : 21;
+      } else {
+        // Churning glowing ember pool
+        const churn = Math.sin(x * 0.55 + tNorm * TAU * 2) * Math.cos(y * 0.7 - tNorm * TAU * 2);
+        buf[rowOff + x] = churn > 0.35 ? 23 : churn > -0.15 ? 22 : 21;
       }
     }
   }
 
-  // Crater rim (elliptical ring + glowing lava lake)
-  for (let y = VOLC_TOP - CRATER_RY - 2; y <= VOLC_TOP + CRATER_RY + 2; y++) {
-    for (let x = VOLC_X - CRATER_RX - 3; x <= VOLC_X + CRATER_RX + 3; x++) {
-      const nx = (x - VOLC_X) / CRATER_RX;
+  // Broken jagged crater rim + glowing lava lake
+  for (let x = VOLC_X - CRATER_RX - 6; x <= VOLC_X + CRATER_RX + 6; x++) {
+    const nx = (x - VOLC_X) / (CRATER_RX + 2);
+    if (Math.abs(nx) > 1) continue;
+    const backTop = Math.round(VOLC_TOP + craterRimOffset(nx, true));
+    const frontLip = Math.round(VOLC_TOP + craterRimOffset(nx, false));
+    const lakeTop = Math.round(VOLC_TOP - Math.sqrt(Math.max(0, 1 - nx * nx)) * (CRATER_RY - 1.5));
+    const lakeBot = Math.round(VOLC_TOP + Math.sqrt(Math.max(0, 1 - nx * nx)) * (CRATER_RY - 0.5));
+
+    // Back craggy caldera wall behind the lava lake
+    for (let y = backTop; y < lakeTop; y++) {
+      let c = 15;
+      if (y === backTop) c = nx < -0.1 ? 3 : 15; // cool moonlight on left peak
+      else if (y >= lakeTop - 2) c = 19; // warm glow from lake below
+      else if (y <= backTop + 2 && nx < 0.1) c = 17;
+      else c = 16;
+      px(buf, x, y, c);
+    }
+
+    // Lava lake inside crater
+    for (let y = lakeTop; y <= Math.min(lakeBot, frontLip - 1); y++) {
       const ny = (y - VOLC_TOP) / CRATER_RY;
       const d = nx * nx + ny * ny;
-      if (d <= 0.72) {
-        // Lava lake inside crater
-        const bubble = Math.sin(x * 0.4 + f * TAU / 12) * Math.cos(y * 0.7 - f * TAU / 16);
-        let c = 21;
-        if (d < 0.35 && (pulse > 0.45 || bubble > 0.3)) c = 23;
-        else if (d < 0.55 || bubble > 0.4) c = 22;
-        buf[y * W + x] = c;
-      } else if (d <= 1.08) {
-        // Crater rim rock: dark back wall, glowing inner lip, lit front edge
-        if (ny < 0) buf[y * W + x] = d < 0.88 ? 19 : 15;
-        else buf[y * W + x] = d < 0.88 ? 20 : 18;
-      }
+      const bubble = Math.sin(x * 0.4 + f * TAU / 12) * Math.cos(y * 0.7 - f * TAU / 16);
+      let c = 21;
+      if (d < 0.35 && (pulse > 0.45 || bubble > 0.3)) c = 23;
+      else if (d < 0.58 || bubble > 0.4) c = 22;
+      px(buf, x, y, c);
+    }
+
+    // Broken front crater lip (notched where lava spills out)
+    const lipThick = (Math.abs(nx + 0.35) < 0.16 || Math.abs(nx - 0.36) < 0.14) ? 1 : 3;
+    for (let dy = 0; dy < lipThick; dy++) {
+      const y = frontLip + dy;
+      let c = dy === 0 ? (lipThick === 1 ? 21 : 20) : (dy === 1 ? 18 : 16);
+      if (nx < -0.55 && dy === 1) c = 3; // moonlit left rim shoulder
+      px(buf, x, y, c);
     }
   }
 
