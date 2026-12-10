@@ -8,7 +8,7 @@ const OPEN = [0, 0, 0, 0, 0, .4, .85, 1.14, 1.06, 1];
 const openAmt = (f) => { if (f < 9) { const i = Math.floor(f), fr = f - i; return OPEN[i] * (1 - fr) + OPEN[i + 1] * fr; } if (f < 22) return 1; if (f < 27) return Math.max(0, 1 - Math.pow((f - 22) / 5, 2)); if (f < 28) return .07 * (f - 27); if (f < 29) return .07 * (29 - f); return 0; };
 function chest(o, f, n, post) {
   const { w, h, lid } = DIM[n], ped = n === 9 ? 3 : n === 10 ? 6 : 0, base = 51 - ped, x0 = 35 - (w >> 1), x1 = x0 + w - 1, yb = base - h + 1;
-  const op = openAmt(f), ox = f < 5 ? (Math.floor(f * 2) % 2 ? 1 : -1) : 0;
+  const op = n === 10 ? 1 : openAmt(f), ox = n !== 10 && f < 5 ? (Math.floor(f * 2) % 2 ? 1 : -1) : 0;
   const px = (x, y, c) => o.px(x + ox, y, c), rect = (a, b, c, d, e) => { for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) px(x, y, e); };
   // dais
   if (n === 9) { for (let y = base + 1; y <= 51; y++) for (let x = x0 - 4; x <= x1 + 4; x++) o.px(x, y, y === base + 1 ? 'st0' : y === 51 ? 'st2' : 'st1'); }
@@ -48,15 +48,13 @@ function chest(o, f, n, post) {
     const SPINW = [3, 2, 1, 2, 3, 2, 1, 2], SPINF = ['f', 'f', 'e', 'b', 'b', 'b', 'e', 'f'];
     const coin = (x, y, st, glint) => { const wd = SPINW[st], fc = SPINF[st], x1c = x + wd - 1; for (let dy = -1; dy <= 3; dy++) for (let dx = -1; dx <= wd; dx++) if (dy === -1 || dy === 3 || dx === -1 || dx === wd) o.px(x + dx, y + dy, 'K');
       for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx < wd; dx++) o.px(x + dx, y + dy, fc === 'e' ? 'g2' : fc === 'b' ? (dy === 0 ? 'g1' : 'g2') : (dy === 2 ? 'g2' : dx === 0 && dy === 0 ? 'g0' : 'g1')); if (glint && wd === 3) o.px(x + glint - 1, y, 'W'); };
-    const LEFT = [8, 9, 10, 11, 13, 14, 15], RIGHT = [54, 55, 56, 58, 59, 60, 61];
-    for (let k = 0; k < 22; k++) {
-      const t0 = 7 + Math.floor(k * 5 / 22), tt = f - t0; if (tt < 0) continue;
-      const inside = k % 6 === 5, side = k % 2 ? 1 : -1, list = side > 0 ? RIGHT : LEFT, xt = inside ? 35 + (rnd(k, 5) - .5) * 20 : list[Math.floor(rnd(k, 4) * list.length)] + (rnd(k, 6) - .5) * .9;
-      const x0c = 35 + (rnd(k, 3) - .5) * 10, y0c = yb - 3, landY = inside ? yb : (xt > x0 - 4 && xt < x1 + 4) ? 43 : 46;
-      const T = 8 + rnd(k, 7) * 2.5, A = 10 + rnd(k, 8) * 6, D = landY - y0c, g = Math.pow((Math.sqrt(2 * A) + Math.sqrt(2 * (A + D))) / T, 2), vy = -Math.sqrt(2 * g * A), vx = (xt - x0c) / T;
-      const hideAt = 26.5 + (k % 6) * .5; if (f >= hideAt) continue;
-      if (tt < T) { const xf = x0c + vx * tt, yf = y0c + vy * tt + .5 * g * tt * tt; if (inside && tt > 2 && yf > yb - 3) continue; coin(Math.round(xf), Math.round(yf), Math.floor(tt * 2 + k) % 8, 0); }
-      else if (!inside) { const u = tt - T, hop = u < 2.5 ? Math.round(3 * Math.sin(Math.PI * u / 2.5)) : 0; coin(Math.round(xt), landY - hop, 0, u < 2.5 ? 0 : (Math.floor((f * 2 + k * 3) % 14) < 3 ? Math.floor((f * 2 + k * 3) % 14) + 1 : 0)); }
+    // endless fountain: 32 coins, one launched every time unit, each flies out and falls off the bottom; none settle
+    const NC = 32, P = 32;
+    for (let k = 0; k < NC; k++) {
+      const tt = (((f - k * P / NC) % P) + P) % P, dir = k % 2 ? 1 : -1, vx = dir * (.7 + rnd(k, 4) * 2.1), A = 9 + rnd(k, 8) * 8, g = 1.8, vy = -Math.sqrt(2 * g * A);
+      const x = 35 + (rnd(k, 3) - .5) * 8 + vx * tt, y = yb - 3 + vy * tt + .5 * g * tt * tt;
+      if (y > 66 || x < -4 || x > 74) continue;
+      coin(Math.round(x), Math.round(y), Math.floor(tt * 2 + k) % 8, 0);
     }
   });
   // light shaft (drawn on empty cells after the outline) grows with the grandeur
