@@ -1,322 +1,1184 @@
-const fs = require("fs");
-const { png, hex, rnd } = require("./ui_fossil.js");
+// Animated pick-screen background (v2: 640x360, 40-colour 16-bit dusk dig-site).
+// Exports: W, H, FRAMES, PAL, PAL_RGB, frame(f) -> Uint8Array(W * H) of palette indices.
 
-const W = 320, H = 180, HZ = 140, FRAMES = 48, TAU = Math.PI * 2;
+const W = 640, H = 360, FRAMES = 48, TAU = Math.PI * 2;
+const WATER_Y = 244, GROUND_Y = 274;
 
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const pal = (stops, t) => {
-  for (let i = 0; i < stops.length - 1; i++) {
-    if (t <= stops[i + 1][0]) {
-      const u = (t - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
-      return [stops[i][1], stops[i + 1][1], u];
-    }
-  }
-  const l = stops[stops.length - 1][1];
-  return [l, l, 0];
-};
-const rgb = (h) => hex(h).slice(0, 3);
-const toh = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-
-const skyStops = [
-  [0, rgb("#0a1c1a")],
-  [0.45, rgb("#10352c")],
-  [0.8, rgb("#2a4a2c")],
-  [1, rgb("#7a4c24")],
+// 40-colour cohesive dusk palette (cool moonlight top-left + warm volcano glow right)
+const PAL = [
+  // 0..6: Sky dusk gradient
+  "#0a1020", "#121c33", "#1c2842", "#2a3450", "#443b52", "#6b4548", "#985542",
+  // 7..9: Moon & stars
+  "#eef2dc", "#c6d0c4", "#94a2a6",
+  // 10..14: Clouds & smoke (dark top -> orange underlit)
+  "#181722", "#2b2736", "#463d52", "#7d4a44", "#c4683b",
+  // 15..23: Volcano rock & lava
+  "#14111b", "#241d2b", "#382b3b", "#523b46", "#78332c",
+  "#b83824", "#e8641e", "#ffb02e", "#fff294",
+  // 24..27: Midground misty hills & water
+  "#243348", "#172636", "#0e1c2b", "#1a2f42",
+  // 28..32: Foreground foliage & grass
+  "#0c1714", "#162c22", "#254832", "#3d6b3e", "#688f46",
+  // 33..39: Ground strata, trunks & fossils
+  "#201412", "#36221c", "#4f3224", "#6e4830", "#9e8362", "#d6c39c", "#f2e8cc",
 ];
 
-// Precompute static sky rows (hard-banded, no dither)
-const skyRow = Array.from({ length: H }, (_, y) => {
-  const t = Math.round(Math.min(1, y / HZ) * 14) / 14;
-  const [a, b, u] = pal(skyStops, t);
-  return toh(lerp(a, b, Math.round(u * 3) / 3));
-});
+const PAL_RGB = PAL.map((h) => [
+  parseInt(h.slice(1, 3), 16),
+  parseInt(h.slice(3, 5), 16),
+  parseInt(h.slice(5, 7), 16),
+]);
 
-// Precompute static ground + fossils layer (y >= HZ - 4)
-const groundLayer = Array.from({ length: H }, () => Array(W).fill(null));
-{
-  const putG = (x, y, c) => {
-    x = Math.round(x); y = Math.round(y);
-    if (x >= 0 && y >= 0 && x < W && y < H) groundLayer[y][x] = c;
-  };
-  const bands = [
-    ["#4a3220", 10], ["#3a2616", 14], ["#52391f", 8],
-    ["#2c1c10", 16], ["#43301c", 10], ["#221509", 30],
-  ];
-  for (let x = 0; x < W; x++) {
-    const y = HZ + (x < 60 || x > 250 ? 2 : 5) + Math.sin(x * 0.09) * 1.5;
-    putG(x, Math.round(y) - 1, "#6a8a3a");
-    putG(x, Math.round(y), "#3f6a2a");
-    let acc = Math.round(y) + 1, bi = 0;
-    while (acc < H) {
-      const [c, hh] = bands[bi % bands.length];
-      const wob = Math.round(Math.sin(x * 0.07 + bi * 2) * 1.6 + Math.sin(x * 0.19 + bi) * 0.8);
-      for (let k = 0; k < hh + wob && acc < H; k++, acc++) {
-        let col = c;
-        const r = rnd(x * 181 + acc, 7);
-        if (r < 0.05) col = toh(lerp(rgb(c), [255, 230, 180], 0.14));
-        else if (r > 0.95) col = toh(lerp(rgb(c), [0, 0, 0], 0.35));
-        putG(x, acc, col);
-      }
-      bi++;
-    }
-  }
-  // pebbles
-  for (let i = 0; i < 60; i++) {
-    const x = Math.floor(rnd(i, 11) * W);
-    const y = HZ + 10 + Math.floor(rnd(i, 12) * (H - HZ - 12));
-    const c = rnd(i, 13) < 0.5 ? "#6b5236" : "#2c1d10";
-    putG(x, y, c); putG(x + 1, y, c);
-    if (rnd(i, 14) < 0.5) putG(x, y + 1, c);
-  }
-  // fossils (low contrast, pressed into strata)
-  const FC = "#7a6040", FD = "#2a1a0c";
-  const bone = (x, y, len, ang) => {
-    const ux = Math.cos(ang), uy = Math.sin(ang);
-    for (let s = 0; s <= len; s++) {
-      putG(x + ux * s, y + uy * s, FC);
-      putG(x + ux * s + 1, y + uy * s + 1, FD);
-    }
-    for (const e of [0, len]) {
-      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        putG(x + ux * e + dx * 1.1, y + uy * e + dy * 1.1, FC);
-      }
-    }
-  };
-  bone(70, 146, 24, 0.2);
-  bone(250, 160, 20, -0.3);
-  bone(150, 172, 28, 0.05);
-  bone(30, 165, 16, 0.9);
-  const spiral = (cx, cy, R) => {
-    for (let t = 0; t < 12; t += 0.08) {
-      const r = R * (1 - t / 13);
-      putG(cx + Math.cos(t) * r, cy + Math.sin(t) * r, FC);
-    }
-    for (let a = 0; a < 6.3; a += 0.05) {
-      putG(cx + Math.cos(a) * R, cy + Math.sin(a) * R, FC);
-    }
-  };
-  spiral(110, 164, 8);
-  spiral(285, 150, 6);
-  const skull = (x, y) => {
-    for (let i = -5; i <= 5; i++) {
-      for (let j = -3; j <= 2; j++) {
-        if ((i * i) / 25 + (j * j) / 9 <= 1.1) putG(x + i, y + j, (i + j) % 5 === 0 ? FD : FC);
-      }
-    }
-    for (let i = 3; i <= 11; i++) putG(x + i, y + 1, FC);
-    for (let i = 3; i <= 10; i += 2) putG(x + i, y + 2, FC);
-    putG(x + 2, y - 1, "#1a1008");
-    putG(x + 3, y - 1, "#1a1008");
-  };
-  skull(200, 168);
-  const foot = (x, y) => {
-    for (const [dx, dy] of [[0, 0], [-3, -3], [0, -4], [3, -3], [0, 2], [-1, 1], [1, 1]]) {
-      putG(x + dx, y + dy, FD);
-    }
-  };
-  foot(20, 140);
-  foot(305, 170);
+// Deterministic hash [0, 1)
+function rnd(a, b = 0) {
+  const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+  return s - Math.floor(s);
 }
 
-// Precompute stars
-const stars = Array.from({ length: 40 }, (_, i) => ({
-  x: Math.floor(rnd(i, 1) * W),
-  y: Math.floor(rnd(i, 2) * 70),
-  bright: rnd(i, 3) <= 0.35,
-  phase: rnd(i, 4) * TAU,
-  speed: rnd(i, 5) < 0.5 ? 1 : 2,
+// 4x4 Bayer matrix normalized [0..15] for clean hand-placed-style band dithering
+const BAYER = [
+  0, 8, 2, 10,
+  12, 4, 14, 6,
+  3, 11, 1, 9,
+  15, 7, 13, 5,
+];
+const bayer = (x, y) => BAYER[((y & 3) << 2) | (x & 3)] / 16;
+
+function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+// Drawing helpers on a Uint8Array(W * H)
+function mkBuf(fill = 0) {
+  const b = new Uint8Array(W * H);
+  if (fill) b.fill(fill);
+  return b;
+}
+
+function px(buf, x, y, c) {
+  x = Math.round(x); y = Math.round(y);
+  if (x >= 0 && x < W && y >= 0 && y < H) buf[y * W + x] = c;
+}
+
+function disc(buf, cx, cy, r, c) {
+  const r2 = r * r;
+  const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W - 1, Math.ceil(cx + r));
+  const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H - 1, Math.ceil(cy + r));
+  for (let y = y0; y <= y1; y++) {
+    const dy = y - cy;
+    for (let x = x0; x <= x1; x++) {
+      const dx = x - cx;
+      if (dx * dx + dy * dy <= r2) buf[y * W + x] = c;
+    }
+  }
+}
+
+function ell(buf, cx, cy, rx, ry, c) {
+  const x0 = Math.max(0, Math.floor(cx - rx)), x1 = Math.min(W - 1, Math.ceil(cx + rx));
+  const y0 = Math.max(0, Math.floor(cy - ry)), y1 = Math.min(H - 1, Math.ceil(cy + ry));
+  for (let y = y0; y <= y1; y++) {
+    const ny = (y - cy) / ry;
+    for (let x = x0; x <= x1; x++) {
+      const nx = (x - cx) / rx;
+      if (nx * nx + ny * ny <= 1) buf[y * W + x] = c;
+    }
+  }
+}
+
+function line(buf, x0, y0, x1, y1, c, r = 0) {
+  const dx = x1 - x0, dy = y1 - y0;
+  const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
+  for (let i = 0; i <= steps; i++) {
+    const x = x0 + (dx * i) / steps;
+    const y = y0 + (dy * i) / steps;
+    if (r <= 0.5) px(buf, x, y, c);
+    else disc(buf, x, y, r, c);
+  }
+}
+
+// --- 1. STATIC SKY + MOON ---
+const MOON_X = 78, MOON_Y = 54, MOON_R = 22;
+
+const staticSky = (() => {
+  const b = mkBuf(0);
+  for (let y = 0; y < WATER_Y + 4; y++) {
+    for (let x = 0; x < W; x++) {
+      // Base vertical dusk progression
+      let t = y / (WATER_Y + 4);
+      // Warm glow radiating from volcano crater (534, 126)
+      const vx = (x - 534) / 230, vy = (y - 165) / 150;
+      const vGlow = Math.max(0, 1 - Math.hypot(vx, vy));
+      t = clamp(t * 0.88 + vGlow * vGlow * 0.42, 0, 1);
+
+      const scaled = t * 6; // 0..6 across indices 0..6
+      const band = Math.min(5, Math.floor(scaled));
+      const frac = scaled - band;
+      // Clean narrow dither ONLY near band edges (frac > 0.72)
+      let c = band;
+      if (frac > 0.72) {
+        const u = (frac - 0.72) / 0.28;
+        if (bayer(x, y) < u) c = band + 1;
+      }
+      b[y * W + x] = c;
+    }
+  }
+
+  // Soft moon halo (subtle checkerboard ring)
+  for (let y = MOON_Y - 34; y <= MOON_Y + 34; y++) {
+    for (let x = MOON_X - 34; x <= MOON_X + 34; x++) {
+      if (x < 0 || x >= W || y < 0 || y >= H) continue;
+      const d = Math.hypot(x - MOON_X, y - MOON_Y);
+      if (d > MOON_R && d < MOON_R + 10) {
+        const u = 1 - (d - MOON_R) / 10;
+        if (u > 0.45 && ((x + y) & 1) === 0) {
+          b[y * W + x] = Math.min(3, b[y * W + x] + 1);
+        }
+      }
+    }
+  }
+
+  // Moon disc with shading (bright top-left, slightly cooler bottom-right)
+  for (let y = MOON_Y - MOON_R; y <= MOON_Y + MOON_R; y++) {
+    for (let x = MOON_X - MOON_R; x <= MOON_X + MOON_R; x++) {
+      const dx = x - MOON_X, dy = y - MOON_Y;
+      const d = Math.hypot(dx, dy);
+      if (d <= MOON_R) {
+        // Subtle shade toward bottom-right
+        const shade = (dx * 0.6 + dy * 0.8) / MOON_R;
+        let c = 7;
+        if (shade > 0.48) c = 8;
+        else if (shade > 0.34 && ((x + y) & 1) === 0) c = 8;
+        b[y * W + x] = c;
+      }
+    }
+  }
+
+  // Hand-placed moon craters (dark inner crescent, mid bowl, bright rim)
+  const craters = [
+    [-7, -5, 5.2],
+    [6, -8, 3.8],
+    [9, 4, 5.5],
+    [-4, 9, 4.2],
+    [1, 1, 2.8],
+    [-12, 4, 2.6],
+    [2, -13, 2.2],
+  ];
+  for (const [ox, oy, r] of craters) {
+    const cx = MOON_X + ox, cy = MOON_Y + oy;
+    for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) {
+      for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r + 1); x++) {
+        if (Math.hypot(x - MOON_X, y - MOON_Y) > MOON_R - 1) continue;
+        const d = Math.hypot(x - cx, y - cy);
+        if (d <= r) {
+          const inner = Math.hypot(x - (cx + 1.2), y - (cy + 1.2));
+          b[y * W + x] = inner > r * 0.82 ? 9 : 8;
+        }
+      }
+    }
+  }
+  return b;
+})();
+
+// --- 2. STARS (~64 stars of 2 sizes) ---
+const STARS = (() => {
+  const list = [];
+  for (let i = 0; i < 64; i++) {
+    const x = Math.floor(rnd(i, 1) * (W - 20)) + 10;
+    const y = Math.floor(rnd(i, 2) * 145) + 6;
+    // Avoid moon and volcano smoke area
+    if (Math.hypot(x - MOON_X, y - MOON_Y) < MOON_R + 12) continue;
+    if (x > 475 && y > 75) continue;
+    list.push({
+      x, y,
+      big: rnd(i, 3) > 0.72,
+      phase: rnd(i, 4) * TAU,
+      speed: rnd(i, 5) > 0.5 ? 1 : 2,
+    });
+  }
+  return list;
+})();
+
+function drawStars(buf, tNorm) {
+  for (const s of STARS) {
+    const tw = 0.5 + 0.5 * Math.sin(tNorm * TAU * s.speed + s.phase);
+    if (s.big) {
+      const c = tw > 0.65 ? 7 : tw > 0.3 ? 8 : 9;
+      px(buf, s.x, s.y, c);
+      if (tw > 0.55) {
+        const arm = tw > 0.8 ? 8 : 9;
+        px(buf, s.x - 1, s.y, arm);
+        px(buf, s.x + 1, s.y, arm);
+        px(buf, s.x, s.y - 1, arm);
+        px(buf, s.x, s.y + 1, arm);
+      }
+    } else {
+      if (tw > 0.2) px(buf, s.x, s.y, tw > 0.75 ? 7 : tw > 0.45 ? 8 : 9);
+    }
+  }
+}
+
+// --- 3. WISPY LAYERED CLOUDS (lit orange underneath near volcano) ---
+const CLOUDS = [
+  { x: 155, y: 42, w: 88, h: 15, speed: 1, seed: 1 },
+  { x: 325, y: 34, w: 108, h: 17, speed: 1, seed: 2 },
+  { x: 475, y: 54, w: 94, h: 15, speed: 1, seed: 3 },
+  { x: 215, y: 94, w: 82, h: 12, speed: 2, seed: 4 },
+  { x: 395, y: 84, w: 98, h: 14, speed: 1, seed: 5 },
+  { x: 18,  y: 112, w: 74, h: 11, speed: 1, seed: 6 },
+];
+
+function drawClouds(buf, tNorm) {
+  for (const cl of CLOUDS) {
+    const span = W + cl.w * 2;
+    const cx = ((cl.x + tNorm * span * cl.speed) % span) - cl.w;
+    // Asymmetric multi-puff wispy cloud silhouette (no pancake UFOs)
+    const puffs = [
+      [-cl.w * 0.44,  2, cl.w * 0.16, cl.h * 0.32],
+      [-cl.w * 0.28,  0, cl.w * 0.22, cl.h * 0.62],
+      [-cl.w * 0.10, -4, cl.w * 0.25, cl.h * 0.92],
+      [ cl.w * 0.12, -2, cl.w * 0.27, cl.h * 0.78],
+      [ cl.w * 0.30,  1, cl.w * 0.21, cl.h * 0.48],
+      [ cl.w * 0.46,  2, cl.w * 0.15, cl.h * 0.28],
+    ];
+    const x0 = Math.max(0, Math.floor(cx - cl.w * 0.68));
+    const x1 = Math.min(W - 1, Math.ceil(cx + cl.w * 0.68));
+    const y0 = Math.max(0, Math.floor(cl.y - cl.h));
+    const y1 = Math.min(WATER_Y - 1, Math.ceil(cl.y + 4));
+
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        // Slightly wavy cloud base
+        const baseWob = Math.sin(x * 0.14 + cl.seed) * 1.4;
+        if (y > cl.y + 2 + baseWob) continue;
+        let inside = false;
+        let maxD = 1;
+        for (const [ox, oy, rx, ry] of puffs) {
+          const d = Math.hypot((x - (cx + ox)) / rx, (y - (cl.y + oy)) / ry);
+          if (d < 1) { inside = true; if (d < maxD) maxD = d; }
+        }
+        if (!inside) continue;
+        // Soft wispy dithered edges
+        if (maxD > 0.78 && bayer(x, y) < (maxD - 0.78) / 0.22) continue;
+
+        // Lighting: warm orange underlit on volcano side (x > 240), cool slate top
+        const vProx = clamp((x - 210) / 300, 0, 1);
+        const relY = (y - (cl.y - cl.h)) / (cl.h + 3);
+        let c = 11;
+        if (relY > 0.72) {
+          c = vProx > 0.52 ? 14 : vProx > 0.2 ? 13 : 12;
+        } else if (relY > 0.46) {
+          c = vProx > 0.58 ? 13 : 12;
+        } else {
+          c = 11;
+        }
+        buf[y * W + x] = c;
+      }
+    }
+  }
+}
+
+// --- 4. VOLCANO (faceted rock, ridges, gullies, crater, lava rivers, smoke) ---
+const VOLC_X = 534, VOLC_TOP = 114, CRATER_RX = 28, CRATER_RY = 7;
+
+// Volcano silhouette X bounds at row y (y from VOLC_TOP to WATER_Y)
+function volcBounds(y) {
+  const t = clamp((y - VOLC_TOP) / (WATER_Y - VOLC_TOP), 0, 1);
+  // Concave volcanic cone curve + craggy silhouette bumps
+  const leftSlope = VOLC_X - CRATER_RX - Math.pow(t, 1.18) * 145
+    + Math.sin(t * 14) * 3.5 + Math.sin(t * 31) * 1.5;
+  const rightSlope = VOLC_X + CRATER_RX + Math.pow(t, 1.12) * 115
+    + Math.sin(t * 11 + 1.3) * 3;
+  return [leftSlope, rightSlope];
+}
+
+// Precompute static faceted volcano rock (base without animated lava pulses)
+// Stores: -1 if outside volcano, else palette index
+const volcStatic = new Int8Array(W * H).fill(-1);
+// Also store lava river mask: 0 = none, 1 = bank glow, 2 = river edge, 3 = river core
+const lavaMask = new Uint8Array(W * H);
+
+(() => {
+  // 5 radial ridges from crater rim down to base
+  const ridges = [-0.72, -0.34, 0.04, 0.42, 0.78];
+
+  for (let y = VOLC_TOP; y <= WATER_Y + 2; y++) {
+    const [lx, rx] = volcBounds(y);
+    const t = clamp((y - VOLC_TOP) / (WATER_Y - VOLC_TOP), 0, 1);
+    const xi0 = Math.max(0, Math.floor(lx));
+    const xi1 = Math.min(W - 1, Math.ceil(rx));
+    for (let x = xi0; x <= xi1; x++) {
+      // Normalized horizontal coordinate across cone [-1..1]
+      const u = ((x - lx) / Math.max(1, rx - lx)) * 2 - 1;
+      // Find nearest ridge and determine whether we are on its left (moonlit) or right (shaded) facet
+      let bestDist = 99, side = 0;
+      for (let i = 0; i < ridges.length; i++) {
+        // Ridges wiggle slightly down the slope
+        const rPos = ridges[i] + Math.sin(t * 8 + i * 2.1) * 0.055;
+        const d = u - rPos;
+        if (Math.abs(d) < bestDist) {
+          bestDist = Math.abs(d);
+          side = d < 0 ? -1 : 1; // -1 = left-facing (catches moonlight), +1 = right-facing (gully shadow)
+        }
+      }
+
+      // Facet shading: moonlight from top-left, deep shadow in right-facing gullies
+      let c = 16;
+      if (side < 0) {
+        c = bestDist < 0.08 ? 18 : 17;
+      } else {
+        c = bestDist > 0.14 ? 15 : 16;
+      }
+
+      // Outline on left/right silhouette edges
+      if (x <= xi0 + 1 || x >= xi1 - 1) c = 15;
+
+      // Crater glow reflected on upper rock near rim
+      if (t < 0.22) {
+        const glow = 1 - t / 0.22;
+        if (glow > 0.55 && side < 0 && bestDist < 0.16) c = 19;
+        else if (glow > 0.3 && c === 18) c = 19;
+      }
+
+      // Subtle rocky ledge striations
+      const ledge = Math.sin(y * 0.55 + u * 6) * Math.cos(x * 0.17 - y * 0.25);
+      if (ledge > 0.72 && c === 17) c = 18;
+      if (ledge < -0.75 && c === 16) c = 15;
+
+      volcStatic[y * W + x] = c;
+    }
+  }
+
+  // Carve 3 branching lava rivers snaking down from the crater lip
+  const rivers = [
+    // Main left-center river
+    (t) => VOLC_X - 10 - t * 62 + Math.sin(t * 11) * 9 + Math.sin(t * 23) * 3,
+    // Center-right river
+    (t) => VOLC_X + 12 + t * 38 + Math.sin(t * 9 + 1.5) * 7,
+    // Branch off main river
+    (t) => t < 0.28 ? -999 : VOLC_X - 24 - (t - 0.28) * 115 + Math.sin(t * 15) * 5,
+  ];
+
+  for (let y = VOLC_TOP + 4; y <= WATER_Y - 2; y++) {
+    const t = (y - VOLC_TOP) / (WATER_Y - VOLC_TOP);
+    const [lx, rx] = volcBounds(y);
+    for (let r = 0; r < rivers.length; r++) {
+      const cx = rivers[r](t);
+      if (cx < lx + 4 || cx > rx - 4) continue;
+      const halfW = (r === 0 ? 3.2 : r === 1 ? 2.4 : 1.8) * (1 - t * 0.35);
+      for (let dx = -7; dx <= 7; dx++) {
+        const x = Math.round(cx + dx);
+        if (x < 0 || x >= W) continue;
+        if (volcStatic[y * W + x] < 0) continue;
+        const ad = Math.abs(dx);
+        const idx = y * W + x;
+        if (ad <= halfW * 0.55) {
+          lavaMask[idx] = Math.max(lavaMask[idx], 3);
+        } else if (ad <= halfW) {
+          lavaMask[idx] = Math.max(lavaMask[idx], 2);
+        } else if (ad <= halfW + 3.2) {
+          lavaMask[idx] = Math.max(lavaMask[idx], 1);
+        }
+      }
+    }
+  }
+})();
+
+// Precompute rising smoke puffs (layered organic billows over 48 frames)
+const SMOKE_PUFFS = Array.from({ length: 24 }, (_, i) => ({
+  offset: i / 24,
+  wobble: (rnd(i, 31) - 0.5) * 18,
+  sizeMul: 0.85 + rnd(i, 32) * 0.45,
+  subOffX: (rnd(i, 33) - 0.5) * 14,
+  subOffY: (rnd(i, 34) - 0.5) * 10,
 }));
 
-// Precompute dust motes (kept to sides and horizon, avoiding centre x 60..260)
-const motes = Array.from({ length: 12 }, (_, i) => {
-  const side = i % 3;
-  const bx = side === 0 ? 6 + rnd(i, 41) * 50 : side === 1 ? 262 + rnd(i, 41) * 52 : 70 + rnd(i, 41) * 180;
-  const by = side === 2 ? 124 + rnd(i, 42) * 14 : 78 + rnd(i, 42) * 58;
-  return { bx, by, phase: rnd(i, 43) * TAU, ampX: 3 + rnd(i, 44) * 4, ampY: 2 + rnd(i, 45) * 3 };
-});
+function drawSmoke(buf, tNorm) {
+  const items = SMOKE_PUFFS.map((p) => {
+    const age = (p.offset + tNorm) % 1;
+    return { ...p, age };
+  }).sort((a, b) => b.age - a.age);
 
-function frame(f = 0) {
-  const fi = ((f % FRAMES) + FRAMES) % FRAMES;
-  const t = (fi / FRAMES) * TAU;
-  const g = Array.from({ length: H }, (_, y) => Array(W).fill(skyRow[y]));
-  const put = (x, y, c) => {
+  for (const p of items) {
+    const a = p.age;
+    // Start right inside the crater mouth so there is zero gap
+    const cx0 = VOLC_X + a * 135 + Math.sin(a * TAU * 1.5 + p.wobble) * 8 + p.wobble * a;
+    const cy0 = VOLC_TOP + 1 - a * 155;
+    const r0 = (11 + a * 28) * p.sizeMul;
+
+    // 2 overlapping sub-puffs per billow for organic cloud shape
+    const subs = [
+      [cx0, cy0, r0],
+      [cx0 + p.subOffX * (0.4 + a), cy0 + p.subOffY * (0.4 + a), r0 * 0.78],
+    ];
+    for (const [cx, cy, r] of subs) {
+      if (cy + r < -5 || cx - r > W + 5) continue;
+      const x0 = Math.max(0, Math.floor(cx - r - 1));
+      const x1 = Math.min(W - 1, Math.ceil(cx + r + 1));
+      const y0 = Math.max(0, Math.floor(cy - r - 1));
+      const y1 = Math.min(VOLC_TOP + 3, Math.ceil(cy + r + 1));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx, dy = y - cy;
+          const d = Math.hypot(dx, dy) / r;
+          if (d > 1) continue;
+          if (d > 0.82 && bayer(x, y) < (d - 0.82) / 0.18) continue;
+
+          const under = dy / r; // -1 top .. +1 bottom
+          const heat = Math.max(0, 1 - a * 1.35);
+          let c = 11;
+          if (under > 0.30 && heat > 0.12) c = heat > 0.48 ? 14 : 13;
+          else if (under > 0.08 && heat > 0.35) c = 13;
+          else if (under < -0.28) c = 10;
+          else if (dx < -r * 0.25 && under < 0.15) c = 12;
+          else c = 11;
+          buf[y * W + x] = c;
+        }
+      }
+    }
+  }
+}
+
+function drawVolcano(buf, f, tNorm) {
+  const pulse = 0.5 + 0.5 * Math.sin(tNorm * TAU * 2);
+
+  // Draw volcano rock + flowing lava rivers
+  for (let y = VOLC_TOP; y <= WATER_Y + 2; y++) {
+    const rowOff = y * W;
+    for (let x = 360; x < W; x++) {
+      const base = volcStatic[rowOff + x];
+      if (base < 0) continue;
+      const lm = lavaMask[rowOff + x];
+      if (lm === 0) {
+        buf[rowOff + x] = base;
+      } else if (lm === 1) {
+        // Reflected ember glow on adjacent rock
+        buf[rowOff + x] = (pulse > 0.5 || ((x + y) & 1) === 0) ? 19 : base;
+      } else if (lm === 2) {
+        // River crust / orange edge
+        const flow = ((y - f * 2) % 16 + 16) % 16;
+        buf[rowOff + x] = flow < 6 ? 21 : 20;
+      } else {
+        // Hot flowing core
+        const flow = ((y - f * 2) % 12 + 12) % 12;
+        buf[rowOff + x] = flow < 3 ? 23 : flow < 7 ? 22 : 21;
+      }
+    }
+  }
+
+  // Crater rim (elliptical ring + glowing lava lake)
+  for (let y = VOLC_TOP - CRATER_RY - 2; y <= VOLC_TOP + CRATER_RY + 2; y++) {
+    for (let x = VOLC_X - CRATER_RX - 3; x <= VOLC_X + CRATER_RX + 3; x++) {
+      const nx = (x - VOLC_X) / CRATER_RX;
+      const ny = (y - VOLC_TOP) / CRATER_RY;
+      const d = nx * nx + ny * ny;
+      if (d <= 0.72) {
+        // Lava lake inside crater
+        const bubble = Math.sin(x * 0.4 + f * TAU / 12) * Math.cos(y * 0.7 - f * TAU / 16);
+        let c = 21;
+        if (d < 0.35 && (pulse > 0.45 || bubble > 0.3)) c = 23;
+        else if (d < 0.55 || bubble > 0.4) c = 22;
+        buf[y * W + x] = c;
+      } else if (d <= 1.08) {
+        // Crater rim rock: dark back wall, glowing inner lip, lit front edge
+        if (ny < 0) buf[y * W + x] = d < 0.88 ? 19 : 15;
+        else buf[y * W + x] = d < 0.88 ? 20 : 18;
+      }
+    }
+  }
+
+  // Volcano base tremor: tiny jiggling rocks & dust specks
+  for (let i = 0; i < 10; i++) {
+    const bx = 408 + i * 13 + Math.floor(rnd(i, 41) * 5);
+    const by = WATER_Y - 2 + Math.floor(rnd(i, 42) * 3);
+    const jig = Math.round(Math.sin(tNorm * TAU * 4 + i * 1.7) * 0.9);
+    px(buf, bx, by + jig, 16);
+    px(buf, bx + 1, by + jig, 17);
+  }
+}
+
+// --- 5. EMBERS & FALLING ASH ---
+const EMBERS = Array.from({ length: 24 }, (_, i) => ({
+  offset: rnd(i, 51),
+  xOff: (rnd(i, 52) - 0.5) * 44,
+  drift: 25 + rnd(i, 53) * 75,
+  rise: 75 + rnd(i, 54) * 95,
+  big: rnd(i, 55) > 0.7,
+}));
+
+const ASH = Array.from({ length: 22 }, (_, i) => ({
+  offset: rnd(i, 61),
+  x0: 360 + rnd(i, 62) * 270,
+  y0: 10 + rnd(i, 63) * 140,
+}));
+
+function drawEmbersAndAsh(buf, tNorm) {
+  for (const e of EMBERS) {
+    const a = (e.offset + tNorm) % 1;
+    const x = VOLC_X + e.xOff + a * e.drift + Math.sin(a * TAU * 2 + e.offset * 10) * 6;
+    const y = VOLC_TOP - 4 - a * e.rise;
+    if (x < 0 || x >= W || y < 0 || y >= WATER_Y) continue;
+    const c = a < 0.35 ? 23 : a < 0.7 ? 22 : 21;
+    px(buf, x, y, c);
+    if (e.big && a < 0.5) px(buf, x + 1, y, 21);
+  }
+  for (const a of ASH) {
+    const u = (a.offset + tNorm) % 1;
+    const x = a.x0 + Math.sin(u * TAU + a.offset * 8) * 8 + u * 18;
+    const y = (a.y0 + u * 190) % (WATER_Y - 4);
+    px(buf, x, y, 12);
+  }
+}
+
+// --- 6. MIDGROUND: 2 LAYERS OF MISTY HILLS + WADING SAUROPOD ---
+const staticMidground = (() => {
+  // -1 = transparent, else palette index (24 far hill, 25 near hill + sauropod)
+  const b = new Int8Array(W * H).fill(-1);
+
+  // Far misty hills (x = 0..490, smoothly sloping down toward volcano base)
+  for (let x = 0; x < 490; x++) {
+    const taper = x > 380 ? (x - 380) * 0.25 : 0;
+    const h = 216 + taper
+      - Math.sin(x * 0.012 + 0.4) * 18
+      - Math.sin(x * 0.031 + 2.1) * 7
+      - Math.max(0, Math.sin(x * 0.08)) * 3;
+    const yTop = Math.round(h);
+    for (let y = yTop; y <= WATER_Y; y++) {
+      b[y * W + x] = 24;
+    }
+  }
+
+  // Near misty jungle ridge (x = 0..425, tapers smoothly into the lake)
+  for (let x = 0; x < 425; x++) {
+    const taper = x > 345 ? (x - 345) * 0.35 : 0;
+    const h = 232 + taper
+      - Math.sin(x * 0.017 + 1.8) * 11
+      - Math.sin(x * 0.055 + 0.7) * 4
+      - Math.abs(Math.sin(x * 0.14)) * 3.5;
+    const yTop = Math.round(h);
+    for (let y = yTop; y <= WATER_Y; y++) {
+      b[y * W + x] = 25;
+    }
+  }
+
+  // Distant wading Sauropod (Brontosaurus) silhouette at x = 190..248, y = 212..244
+  // Calm, atmospheric, misty silhouette in 25 with tiny 24 moonlight rim
+  const putS = (x, y, c = 25) => {
     x = Math.round(x); y = Math.round(y);
-    if (x >= 0 && y >= 0 && x < W && y < H) g[y][x] = c;
+    if (x >= 0 && x < W && y >= 0 && y < WATER_Y) b[y * W + x] = c;
   };
-
-  // Stars (twinkling; calm in centre x 60..260)
-  for (const s of stars) {
-    const inCenter = s.x >= 60 && s.x <= 260;
-    const tw = Math.sin(t * s.speed + s.phase);
-    if (inCenter) {
-      if (tw > -0.4) g[s.y][s.x] = s.bright && tw > 0.65 ? "#c8cbb2" : "#4f6854";
-    } else {
-      if (tw > 0.45 && s.bright) g[s.y][s.x] = "#fff3d6";
-      else if (tw > -0.35) g[s.y][s.x] = "#5f7a62";
-      else g[s.y][s.x] = "#304a3d";
+  // Body oval
+  for (let y = 228; y <= 241; y++) {
+    for (let x = 204; x <= 230; x++) {
+      if (((x - 217) / 13) ** 2 + ((y - 234) / 6.5) ** 2 <= 1) putS(x, y, 25);
     }
   }
-
-  // Volcano lava glow: smooth hard-banded concentric steps (no dither)
-  const pulse = 0.5 + 0.5 * Math.sin(t * 2) * 0.75 + 0.25 * Math.sin(t * 3 + 1);
-  const glowR = 44 + pulse * 6;
-  const glowSteps = [0.12, 0.26, 0.42];
-  for (let y = 0; y < HZ + 3; y++) {
-    for (let x = 220; x < W; x++) {
-      const d = Math.hypot(x - 296, (y - 72) * 0.8);
-      if (d < glowR) {
-        const u = 1 - d / glowR;
-        const band = u > 0.66 ? 2 : u > 0.34 ? 1 : 0;
-        const c = rgb(g[y][x]);
-        g[y][x] = toh(lerp(c, [210, 95, 30], glowSteps[band]));
+  // 4 legs wading into the lake
+  for (const lx of [208, 213, 223, 227]) {
+    for (let y = 236; y <= WATER_Y; y++) {
+      putS(lx, y, 25); putS(lx + 1, y, 25);
+    }
+  }
+  // Long curved neck rising to the right-ish/left-ish (facing left toward moon!)
+  for (let i = 0; i <= 26; i++) {
+    const u = i / 26;
+    const nx = 207 - u * 16 - Math.sin(u * 2.2) * 3;
+    const ny = 233 - u * 23;
+    const r = 2.6 - u * 1.1;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (dx * dx + dy * dy <= r * r) putS(nx + dx, ny + dy, 25);
+      }
+    }
+  }
+  // Small head facing left
+  for (let y = 209; y <= 212; y++) {
+    for (let x = 185; x <= 192; x++) {
+      if (((x - 189) / 3.5) ** 2 + ((y - 210.5) / 1.8) ** 2 <= 1) putS(x, y, 25);
+    }
+  }
+  // Long tapering tail to the right
+  for (let i = 0; i <= 22; i++) {
+    const u = i / 22;
+    const tx = 229 + u * 20;
+    const ty = 234 + u * 6 + Math.sin(u * 2.5) * 1.5;
+    const r = Math.max(0.6, 2.2 * (1 - u));
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (dx * dx + dy * dy <= r * r) putS(tx + dx, ty + dy, 25);
+      }
+    }
+  }
+  // Subtle moonlight rim along top of back & neck
+  for (let x = 208; x <= 225; x++) {
+    for (let y = 226; y <= 232; y++) {
+      if (b[y * W + x] === 25 && b[(y - 1) * W + x] !== 25) {
+        b[y * W + x] = 24;
+        break;
       }
     }
   }
 
-  // Smoke plume (rising & drifting off right, seamless loop)
-  const numPuffs = 16;
-  for (let k = 0; k < numPuffs; k++) {
-    const u = ((k / numPuffs) + fi / FRAMES) % 1;
-    const sy = 67 - u * 54;
-    const sx = 296 + Math.sin(u * TAU + k * 0.4) * 3.5 + u * 26;
-    const r = Math.max(1.5, (2.2 + u * 3.8) * (u > 0.8 ? 1 - (u - 0.8) * 3 : 1));
-    const col = u < 0.35 ? "#3a3330" : u < 0.7 ? "#2e312e" : "#212b26";
-    const r2 = r * r;
-    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
-      for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
-        if (dx * dx + (dy * 1.25) * (dy * 1.25) <= r2) put(sx + dx, sy + dy, col);
+  return b;
+})();
+
+function drawMidground(buf) {
+  for (let y = 185; y <= WATER_Y; y++) {
+    const off = y * W;
+    for (let x = 0; x < 490; x++) {
+      const c = staticMidground[off + x];
+      if (c >= 0) buf[off + x] = c;
+    }
+  }
+}
+
+// --- 7. LAKE / RIVER WITH MOON & LAVA REFLECTIONS ---
+function drawWater(buf, tNorm) {
+  const pulse = 0.5 + 0.5 * Math.sin(tNorm * TAU * 2);
+  for (let y = WATER_Y; y < GROUND_Y + 4; y++) {
+    const dy = y - WATER_Y;
+    const rowOff = y * W;
+    const wave = Math.sin(tNorm * TAU * 2 + dy * 0.55);
+    for (let x = 0; x < W; x++) {
+      // Base calm dark water with subtle horizontal ripple bands
+      const rip = Math.sin(x * 0.08 + dy * 0.9 + tNorm * TAU) * Math.cos(dy * 0.45 - tNorm * TAU);
+      let c = rip > 0.35 ? 27 : 26;
+
+      // Moon reflection column under x = MOON_X (78)
+      const moonShift = wave * (2.5 + dy * 0.14);
+      const mdx = Math.abs(x - (MOON_X + moonShift));
+      const moonW = 14 + dy * 0.35;
+      if (mdx < moonW && ((dy + Math.round(tNorm * 8)) % 3 !== 0)) {
+        const mProb = 1 - mdx / moonW;
+        if (mProb > 0.65 && rip > -0.1) c = 7;
+        else if (mProb > 0.3 && rip > -0.25) c = 8;
+        else if (mProb > 0.15 && ((x + y) & 1) === 0) c = 9;
       }
+
+      // Subtle dark reflection of wading sauropod (x = 198..236, dy = 0..10)
+      if (dy < 10 && x >= 198 && x <= 236 && ((dy + Math.round(tNorm * 6)) & 1) === 0) {
+        const sdx = Math.abs(x - (217 + wave * 1.2));
+        if (sdx < 16 - dy * 0.9) c = 25;
+      }
+
+      // Volcano lava reflection on right side of lake (x = 390..595)
+      const lavaShift = Math.sin(tNorm * TAU * 2 - dy * 0.6) * (3 + dy * 0.15);
+      const ldx = Math.abs(x - (515 + lavaShift));
+      const lavaW = 55 + dy * 1.4;
+      if (ldx < lavaW) {
+        const lStr = (1 - ldx / lavaW) * (0.75 + 0.25 * pulse);
+        const streak = Math.sin(dy * 1.3 + x * 0.04 + tNorm * TAU * 2);
+        if (lStr > 0.68 && streak > 0.15) c = 22;
+        else if (lStr > 0.45 && streak > -0.1) c = 21;
+        else if (lStr > 0.25 && streak > -0.35) c = 20;
+        else if (lStr > 0.12 && streak > 0.1) c = 19;
+      }
+
+      buf[rowOff + x] = c;
     }
   }
+}
 
-  // Volcano cone with tiny screen-shake-free tremor during rumble peaks
-  const tremor = pulse > 0.72 ? (fi % 2 === 0 ? 1 : -1) : 0;
-  const vx = 296 + tremor;
-  for (let y = 70; y < HZ + 3; y++) {
-    const half = (y - 70) * 0.95 + 3;
-    for (let x = Math.floor(vx - half); x <= vx + half; x++) {
-      const edge = x < vx - half + 2;
-      let c = y < 76 ? "#ff8a2a" : edge ? "#2e2420" : (x + y) % 7 === 0 ? "#241c1a" : "#1c1614";
-      if (y < 73 && Math.abs(x - vx) < 4) c = pulse > 0.65 ? "#fff0a0" : "#ffd36a";
-      put(x, y, c);
-    }
-  }
+// --- 8. PTERODACTYL GLIDING ACROSS SKY ---
+function drawPterodactyl(buf, tNorm) {
+  // Enters off-left (-32), exits off-right (W + 32) over 48 frames
+  const x = -32 + tNorm * (W + 64);
+  const y = 76 + Math.sin(tNorm * TAU * 2) * 8;
+  const flap = Math.sin(tNorm * TAU * 6); // 6 wingbeats across screen
+  const wy = Math.round(flap * 7);
 
-  // Small lava sparks launching from crater
-  for (let i = 0; i < 6; i++) {
-    const u = ((i / 6) + (fi * 2) / FRAMES) % 1;
-    if (u > 0.82) continue;
-    const spX = (rnd(i, 21) - 0.35) * 26;
-    const spY = 22 + rnd(i, 22) * 14;
-    const sx = vx + spX * u;
-    const sy = 70 - spY * u + 28 * u * u;
-    const col = u < 0.3 ? "#fff3b0" : u < 0.6 ? "#ff9a2a" : "#c44418";
-    put(sx, sy, col);
-  }
+  // Body & tail
+  line(buf, x - 7, y, x + 6, y, 15, 1.1);
+  // Pointed head & beak facing right
+  line(buf, x + 5, y - 1, x + 13, y - 1, 15, 0.7);
+  px(buf, x + 14, y - 1, 18);
+  // Swept-back head crest
+  line(buf, x + 4, y - 2, x - 1, y - 5, 15, 0.7);
+  // Wings (bold bat-like silhouette)
+  line(buf, x - 1, y, x - 8, y - 5 + wy, 15, 1.2);
+  line(buf, x - 8, y - 5 + wy, x - 17, y - 2 + wy * 1.4, 15, 0.8);
+  line(buf, x + 1, y, x + 8, y - 5 + wy, 15, 1.2);
+  line(buf, x + 8, y - 5 + wy, x + 16, y - 2 + wy * 1.4, 15, 0.8);
+  // Crisp moonlight rim on upper wing edge & crest so silhouette reads clearly
+  line(buf, x - 1, y - 1, x - 8, y - 6 + wy, 9, 0.5);
+  line(buf, x + 1, y - 1, x + 8, y - 6 + wy, 9, 0.5);
+  px(buf, x + 3, y - 3, 9);
+}
 
-  // Falling ash on right side
-  for (let i = 0; i < 12; i++) {
-    const u = (rnd(i, 31) + fi / FRAMES) % 1;
-    const ay = 18 + u * (HZ - 22);
-    const ax = 248 + rnd(i, 32) * 70 + Math.sin(u * TAU + i) * 3;
-    put(ax, ay, i % 2 === 0 ? "#4a443e" : "#322e2a");
-  }
+// --- 9. GROUND STRATA + PEBBLES + ROOTS + CRACKS + DETAILED FOSSILS ---
+function groundSurfaceY(x) {
+  // Slightly higher at left/right framing edges, calm dip in middle
+  const edge = (x < 120) ? (120 - x) * 0.05 : (x > 520) ? (x - 520) * 0.05 : 0;
+  return Math.round(GROUND_Y - edge + Math.sin(x * 0.025) * 2.2 + Math.sin(x * 0.07) * 0.9);
+}
 
-  // Gliding pterodactyl (seamless across screen, high in sky)
-  const ptero = (x, y, flap) => {
-    const pts = flap === 0
-      ? [[0, 0], [-1, 1], [-2, 1], [-3, 0], [-4, -1], [1, 1], [2, 1], [3, 0], [4, -1], [0, 1]]
-      : flap === 1
-      ? [[0, 0], [-1, 1], [-2, 1], [-3, 1], [-4, 1], [1, 1], [2, 1], [3, 1], [4, 1], [0, 1]]
-      : [[0, 0], [-1, 1], [-2, 1], [-3, 2], [-4, 2], [1, 1], [2, 1], [3, 2], [4, 2], [0, 1]];
-    pts.forEach(([dx, dy]) => put(x + dx, y + dy, "#0a1210"));
+const staticGround = (() => {
+  const b = new Int8Array(W * H).fill(-1);
+  const putG = (x, y, c) => {
+    x = Math.round(x); y = Math.round(y);
+    if (x >= 0 && x < W && y >= 0 && y < H) b[y * W + x] = c;
   };
-  const px = -10 + (fi / FRAMES) * (W + 20);
-  const py = 26 + Math.sin(t * 2) * 2.5;
-  const flapSeq = [0, 1, 2, 1];
-  ptero(px, py, flapSeq[Math.floor(fi / 3) % 4]);
 
-  // Distant hills
+  // 5 distinct wavy geological strata
+  const strata = [
+    { h: 12, c: 34, hi: 35 }, // Topsoil
+    { h: 18, c: 35, hi: 36 }, // Warm terracotta
+    { h: 16, c: 34, hi: 35 }, // Deep umber
+    { h: 20, c: 36, hi: 37 }, // Sandstone ochre
+    { h: 40, c: 33, hi: 34 }, // Deep bedrock
+  ];
+
   for (let x = 0; x < W; x++) {
-    const h = HZ - 8 - Math.sin(x * 0.045) * 5 - Math.sin(x * 0.11 + 1) * 3;
-    for (let y = Math.floor(h); y < HZ + 2; y++) {
-      put(x, y, y < h + 1.5 ? "#1b4a32" : "#0f2a1e");
+    const sy = groundSurfaceY(x);
+    // Grass & moss rim
+    putG(x, sy - 2, ((x * 3) % 7 === 0) ? 32 : 31);
+    putG(x, sy - 1, 31);
+    putG(x, sy, 30);
+    putG(x, sy + 1, 29);
+    putG(x, sy + 2, 33); // shadow under turf
+
+    let acc = sy + 3;
+    for (let si = 0; si < strata.length && acc < H; si++) {
+      const st = strata[si];
+      const wob = Math.round(Math.sin(x * 0.032 + si * 2.3) * 3.2 + Math.sin(x * 0.09 + si) * 1.2);
+      const endY = Math.min(H, acc + st.h + wob);
+      for (let y = acc; y < endY; y++) {
+        let c = st.c;
+        // Crisp 1px dark boundary at top of each stratum
+        if (y === acc && si > 0) c = 33;
+        // Subtle horizontal bedding line inside sandstone
+        else if (si === 3 && (y - acc) === 9 && ((x >> 2) & 1) === 0) c = 35;
+        // Sparse pebble-grain highlight (not noisy static)
+        else if (rnd(x * 37 + y * 13, si) < 0.018) c = st.hi;
+        putG(x, y, c);
+      }
+      acc = endY;
     }
   }
 
-  // Swaying palms at left & right edges
-  const palm = (bx, by, hh, lean, sc, phase) => {
-    const sway = Math.sin(t + phase);
-    const flex = sway * 1.4;
-    for (let i = 0; i <= hh; i++) {
-      const u = i / hh;
-      const cx = bx + lean * u * u * hh * 0.35 + flex * u * u;
-      put(cx, by - i, "#0a1510");
-      put(cx + 1, by - i, i % 4 === 0 ? "#26331f" : "#14201a");
+  // Grass tufts along top edge (mostly left/right, sparse in middle)
+  for (let x = 4; x < W - 4; x += 9) {
+    if (x > 140 && x < 500 && rnd(x, 70) > 0.35) continue;
+    const sy = groundSurfaceY(x);
+    const h = 3 + Math.floor(rnd(x, 71) * 4);
+    for (let i = 0; i < h; i++) {
+      putG(x - Math.floor(i * 0.4), sy - 2 - i, i === h - 1 ? 32 : 31);
+      putG(x + 2 + Math.floor(i * 0.3), sy - 2 - i, 30);
     }
-    const tx = bx + lean * hh * 0.35 + flex;
-    const ty = by - hh;
-    for (let fn = 0; fn < 9; fn++) {
-      const a = -Math.PI + (fn * Math.PI) / 8 + sway * 0.07;
-      const len = (11 + rnd(fn, 5) * 4) * sc;
-      for (let s = 0; s <= len; s++) {
-        const u = s / len;
-        const x = tx + Math.cos(a) * s;
-        const y = ty + Math.sin(a) * s * 0.6 + u * u * len * 0.55;
-        put(x, y, u < 0.55 ? "#2a6a3a" : "#17402a");
-        put(x, y - 1, u < 0.55 ? "#3a8a48" : "#1e5232");
-        put(x + 1, y, "#17402a");
-        if (u > 0.2 && s % 2 === 0) put(x, y + 1, "#0e2a1d");
+  }
+
+  // Embedded pebbles with dark outline and top-left highlight
+  for (let i = 0; i < 42; i++) {
+    const px0 = 8 + Math.floor(rnd(i, 81) * (W - 16));
+    const py0 = GROUND_Y + 12 + Math.floor(rnd(i, 82) * (H - GROUND_Y - 18));
+    // Keep clear of main fossil zones
+    if ((px0 > 35 && px0 < 190 && py0 > 290) || (px0 > 455 && px0 < 620 && py0 > 290)) continue;
+    const rx = 2 + Math.floor(rnd(i, 83) * 2.5);
+    const ry = 1.5 + rnd(i, 84) * 1.2;
+    for (let dy = -Math.ceil(ry) - 1; dy <= Math.ceil(ry) + 1; dy++) {
+      for (let dx = -Math.ceil(rx) - 1; dx <= Math.ceil(rx) + 1; dx++) {
+        const d = (dx / rx) ** 2 + (dy / ry) ** 2;
+        if (d <= 1) {
+          putG(px0 + dx, py0 + dy, (dx < 0 && dy < 0) ? 38 : (dy > 0 ? 35 : 37));
+        } else if (d <= 1.6) {
+          putG(px0 + dx, py0 + dy, 33);
+        }
+      }
+    }
+  }
+
+  // Roots descending from trees on left & right
+  const drawRoot = (rx0, ry0, len, dir) => {
+    let x = rx0, y = ry0;
+    for (let i = 0; i < len; i++) {
+      x += dir * 0.35 + Math.sin(i * 0.3) * 0.5;
+      y += 0.85;
+      putG(x, y, 33);
+      if (i < len * 0.6) putG(x + 1, y, 34);
+    }
+  };
+  drawRoot(24, GROUND_Y + 2, 26, 0.8);
+  drawRoot(42, GROUND_Y + 2, 20, -0.5);
+  drawRoot(596, GROUND_Y + 2, 24, -0.7);
+  drawRoot(616, GROUND_Y + 2, 28, -0.3);
+
+  // Crisp jagged geological cracks
+  const drawCrack = (x0, y0, len, ang) => {
+    let x = x0, y = y0;
+    for (let i = 0; i < len; i++) {
+      x += Math.cos(ang) + (rnd(i, x0) - 0.5) * 0.9;
+      y += Math.sin(ang) + 0.3;
+      putG(x, y, 33);
+    }
+  };
+  drawCrack(235, 294, 24, 0.5);
+  drawCrack(390, 302, 22, 2.5);
+  drawCrack(310, 326, 26, 0.25);
+
+  // --- DETAILED FOSSILS (dark 33 outline, 37 shade, 38 mid, 39 highlight) ---
+  // Helper: draw a fossil from a set of filled pixels with automatic 33 outline + top-left bevel
+  const renderFossil = (maskSet, holeSet = new Set()) => {
+    const key = (x, y) => `${x},${y}`;
+    // 1. Dark outline around mask
+    for (const k of maskSet) {
+      const [x, y] = k.split(",").map(Number);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]]) {
+        const nk = key(x + dx, y + dy);
+        if (!maskSet.has(nk)) putG(x + dx, y + dy, 33);
+      }
+    }
+    // 2. Shaded bone interior (3D rounded bevel: 39 top-left, 38 mid, 37 bottom-right)
+    for (const k of maskSet) {
+      const [x, y] = k.split(",").map(Number);
+      if (holeSet.has(k)) { putG(x, y, 33); continue; }
+      const topEmpty = !maskSet.has(key(x, y - 1)) || !maskSet.has(key(x - 1, y - 1));
+      const botEmpty = !maskSet.has(key(x, y + 1)) || !maskSet.has(key(x + 1, y + 1))
+        || !maskSet.has(key(x, y + 2));
+      putG(x, y, topEmpty ? 39 : botEmpty ? 37 : 38);
+    }
+  };
+
+  const addDisc = (set, cx, cy, r) => {
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) set.add(`${x},${y}`);
       }
     }
   };
-  palm(20, HZ + 1, 70, -1, 1.3, 0);
-  palm(44, HZ + 3, 46, 0.8, 1.1, 1.2);
-  palm(7, HZ + 3, 40, -0.6, 1, 2.4);
-  palm(278, HZ + 4, 44, 0.7, 1.1, 0.8);
-  palm(306, HZ + 4, 64, -0.8, 1.3, 2.0);
+  const addLine = (set, x0, y0, x1, y1, r) => {
+    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= steps; i++) {
+      addDisc(set, x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps, r);
+    }
+  };
 
-  // Drifting dust motes (sides & horizon)
-  for (const m of motes) {
-    const mx = m.bx + Math.sin(t + m.phase) * m.ampX;
-    const my = m.by + Math.cos(t + m.phase) * m.ampY;
-    const bright = Math.sin(t * 2 + m.phase) > 0.2;
-    put(mx, my, bright ? "#8c7a4c" : "#566342");
-  }
-
-  // Static ground strata + pebbles + fossils
-  for (let y = HZ - 4; y < H; y++) {
-    const row = groundLayer[y];
-    for (let x = 0; x < W; x++) {
-      if (row[x]) g[y][x] = row[x];
+  // FOSSIL 1 (Left): Detailed T-Rex Skull at (56, 314)
+  {
+    const m = new Set(), holes = new Set();
+    // Cranium & snout
+    for (let y = 298; y <= 322; y++) {
+      for (let x = 44; x <= 98; x++) {
+        const dx = (x - 62) / 18, dy = (y - 310) / 11;
+        if (dx * dx + dy * dy <= 1) m.add(`${x},${y}`);
+      }
+    }
+    // Upper snout extending right
+    addLine(m, 68, 304, 96, 307, 6.2);
+    addLine(m, 72, 312, 98, 314, 4.2);
+    // Lower jaw angled slightly open
+    addLine(m, 56, 322, 93, 328, 3.4);
+    addLine(m, 52, 318, 60, 323, 3.8);
+    // Eye socket (orbit) & temporal fenestra & nostril
+    addDisc(holes, 61, 307, 4.2);
+    addDisc(holes, 50, 308, 2.8);
+    addDisc(holes, 77, 308, 3.0);
+    addDisc(holes, 92, 307, 1.5);
+    renderFossil(m, holes);
+    // Sharp white teeth along upper & lower jaw
+    for (let tx = 74; tx <= 95; tx += 4) {
+      putG(tx, 318, 39); putG(tx, 319, 39); putG(tx, 320, 38);
+      putG(tx + 2, 324, 39); putG(tx + 2, 323, 38);
     }
   }
 
-  // Smooth hard-banded vignette (no dither)
-  for (let y = 0; y < H; y++) {
+  // FOSSIL 2 (Left-mid): Dinosaur Ribcage at (116..182, 310..346)
+  {
+    const m = new Set();
+    // Curved spine
+    for (let i = 0; i <= 54; i++) {
+      const u = i / 54;
+      const sx = 118 + u * 60;
+      const sy = 314 + Math.sin(u * 2.4) * 5;
+      addDisc(m, sx, sy, 2.2);
+    }
+    // 6 curved ribs sweeping down
+    for (let r = 0; r < 6; r++) {
+      const rx0 = 124 + r * 9.5;
+      const ry0 = 315 + Math.sin((r / 5) * 2.4) * 4;
+      const ribLen = 20 - Math.abs(r - 2.5) * 2.2;
+      for (let i = 0; i <= 18; i++) {
+        const u = i / 18;
+        const x = rx0 - Math.sin(u * Math.PI) * 5 + u * 2;
+        const y = ry0 + u * ribLen;
+        addDisc(m, x, y, 1.5 - u * 0.4);
+      }
+    }
+    renderFossil(m);
+  }
+
+  // FOSSIL 3 (Right): Large Ammonite Spiral at (562, 320)
+  {
+    const m = new Set(), cut = new Set();
+    for (let a = 0; a < 19.5; a += 0.06) {
+      const r = 1.5 + a * 0.98;
+      const thick = 1.4 + a * 0.14;
+      addDisc(m, 562 + Math.cos(a) * r, 320 + Math.sin(a) * r, thick);
+    }
+    // Radial shell ribs (dark grooves)
+    for (let a = 3; a < 19.2; a += 0.65) {
+      const r = 1.5 + a * 0.98;
+      for (let dr = -2; dr <= 2; dr += 0.6) {
+        const x = Math.round(562 + Math.cos(a) * (r + dr));
+        const y = Math.round(320 + Math.sin(a) * (r + dr));
+        cut.add(`${x},${y}`);
+      }
+    }
+    renderFossil(m, cut);
+  }
+
+  // FOSSIL 4 (Right-mid): Thick Femur Bone at (468..524, 328)
+  {
+    const m = new Set();
+    addLine(m, 474, 332, 518, 322, 3.4);
+    addDisc(m, 471, 328, 4.2);
+    addDisc(m, 474, 336, 4.0);
+    addDisc(m, 520, 318, 4.2);
+    addDisc(m, 522, 326, 4.0);
+    renderFossil(m);
+  }
+
+  // FOSSIL 5 (Far-left bottom): Small Bone
+  {
+    const m = new Set();
+    addLine(m, 14, 344, 36, 340, 2.2);
+    addDisc(m, 12, 342, 2.8);
+    addDisc(m, 13, 346, 2.6);
+    addDisc(m, 38, 338, 2.8);
+    addDisc(m, 38, 342, 2.6);
+    renderFossil(m);
+  }
+
+  return b;
+})();
+
+function drawGround(buf) {
+  for (let y = GROUND_Y - 14; y < H; y++) {
+    const off = y * W;
     for (let x = 0; x < W; x++) {
-      const d = Math.hypot((x - 160) / 190, (y - 90) / 130);
-      const v = Math.max(0, d - 0.75) * 0.9;
-      if (v > 0.08) {
-        const amt = v > 0.52 ? 0.42 : v > 0.28 ? 0.26 : 0.12;
-        g[y][x] = toh(lerp(rgb(g[y][x]), [0, 0, 0], amt));
+      const c = staticGround[off + x];
+      if (c >= 0) buf[off + x] = c;
+    }
+  }
+}
+
+// --- 10. FOREGROUND FRAMING (LEFT & RIGHT EDGES ONLY; x 120..520 STAYS CALM) ---
+
+// Draw a curved segmented palm/tree-fern trunk
+function drawTrunk(buf, x0, y0, x1, y1, ctrlX, r0, r1, litLeft) {
+  const steps = Math.max(Math.abs(y1 - y0), 40);
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const inv = 1 - u;
+    const cx = inv * inv * x0 + 2 * inv * u * ctrlX + u * u * x1;
+    const cy = y0 + (y1 - y0) * u;
+    const r = r0 + (r1 - r0) * u;
+    const ring = (i % 7) === 0;
+    for (let dx = -Math.ceil(r) - 1; dx <= Math.ceil(r) + 1; dx++) {
+      const x = Math.round(cx + dx);
+      if (Math.abs(dx) > r + 0.5) continue;
+      let c = 34;
+      if (Math.abs(dx) >= r - 0.6) c = 28; // crisp outline
+      else if (ring) c = 33; // segmented bark notch
+      else if (litLeft) {
+        c = dx < -r * 0.3 ? 36 : dx < r * 0.25 ? 35 : 34;
+      } else {
+        // Right palm: lava-lit on left (volcano-facing) edge, dark on right
+        c = dx < -r * 0.35 ? 19 : dx < r * 0.2 ? 34 : 33;
+      }
+      px(buf, x, cy, c);
+    }
+  }
+}
+
+// Draw a feather frond with individual angled leaflets (NOT a single arc!)
+function drawFeatherFrond(buf, ox, oy, ang, len, droop, sway, litMode) {
+  // litMode: "moon" (left trees: 28..32), "lava" (right trees: 28,29,30,19,14)
+  const a = ang + sway;
+  const steps = Math.round(len * 0.9);
+  let prevX = ox, prevY = oy;
+  for (let i = 1; i <= steps; i++) {
+    const u = i / steps;
+    const fx = ox + Math.cos(a) * (len * u);
+    const fy = oy + Math.sin(a) * (len * u) + droop * u * u;
+    // Central rachis (stem)
+    line(buf, prevX, prevY, fx, fy, litMode === "moon" ? 30 : 28, 0.7);
+    prevX = fx; prevY = fy;
+
+    // Individual leaflets every ~3px along the frond
+    if (i >= 3 && i % 3 === 0) {
+      const leafLen = Math.sin(u * Math.PI) * (len * 0.24) + 3;
+      const tanAng = Math.atan2(fy - oy + droop * u * 2, fx - ox);
+      for (const side of [-1, 1]) {
+        const la = tanAng + side * 1.12;
+        const lx = fx + Math.cos(la) * leafLen;
+        const ly = fy + Math.sin(la) * leafLen + 2.2;
+        let c = 29;
+        if (litMode === "moon") {
+          c = side < 0 ? (u > 0.35 ? 32 : 31) : (u > 0.5 ? 30 : 29);
+        } else {
+          // Volcano-facing (left/bottom) leaflets catch subtle warm orange rim on dark green fronds
+          const facingVolc = Math.cos(la) < -0.15;
+          c = facingVolc && u > 0.45 ? 14 : facingVolc ? 19 : (side < 0 ? 30 : 29);
+        }
+        line(buf, fx, fy, lx, ly, c, 0.8);
+        // Dark underside pixel for depth
+        px(buf, (fx + lx) * 0.5, (fy + ly) * 0.5 + 1, 28);
       }
     }
   }
-
-  return g;
 }
 
-if (require.main === module) {
-  const g = frame(0);
-  const buf = Buffer.alloc(W * H * 4);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const v = hex(g[y][x]), o = (y * W + x) * 4;
-      buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = 255;
+// Draw hanging vine with small leaves
+function drawVine(buf, x0, y0, len, sway) {
+  let prevX = x0, prevY = y0;
+  for (let i = 1; i <= len; i += 3) {
+    const u = i / len;
+    const vx = x0 + Math.sin(u * 3.5 + sway) * (4 + u * 6);
+    const vy = y0 + i;
+    line(buf, prevX, prevY, vx, vy, 28, 0.6);
+    if (i % 9 === 0) {
+      const side = ((i / 9) & 1) ? 1 : -1;
+      ell(buf, vx + side * 3, vy + 1, 2.5, 1.5, side < 0 ? 31 : 29);
+    }
+    prevX = vx; prevY = vy;
+  }
+}
+
+// Draw an angular faceted foreground boulder
+function drawRock(buf, cx, cy, rx, ry, rimCol, midCol, darkCol) {
+  for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 1); y++) {
+    for (let x = Math.floor(cx - rx - 2); x <= Math.ceil(cx + rx + 2); x++) {
+      const nx = (x - cx) / rx, ny = (y - cy) / ry;
+      // Faceted silhouette wobble
+      const ang = Math.atan2(ny, nx);
+      const crag = 1 + Math.sin(ang * 3 + cx) * 0.12 + Math.cos(ang * 5) * 0.08;
+      const d = Math.hypot(nx, ny) / crag;
+      if (d > 1.05 || y > cy + ry * 0.6) continue;
+      let c = darkCol;
+      if (d > 0.92) c = 15; // crisp dark outline
+      else if (ny < -0.2 && nx < 0.25) c = rimCol;
+      else if (ny < 0.25 && nx < 0.4) c = midCol;
+      px(buf, x, y, c);
     }
   }
-  fs.writeFileSync("bg.png", png(W, H, buf));
 }
 
-module.exports = { frame, FRAMES, W, H };
+function drawForeground(buf, tNorm) {
+  const sway1 = Math.sin(tNorm * TAU) * 0.045;
+  const sway2 = Math.sin(tNorm * TAU + 1.4) * 0.05;
+  const sway3 = Math.sin(tNorm * TAU + 2.8) * 0.04;
+
+  // --- LEFT FOREGROUND (x = 0..122) ---
+  // Tall curved prehistoric palm
+  drawTrunk(buf, 16, 286, 62, 118, 22, 9.5, 4.5, true);
+  // Crown of 7 feather fronds
+  const leftFronds = [
+    [-2.65, 58, 24, sway1],
+    [-2.15, 62, 18, sway2],
+    [-1.55, 52, 14, sway3],
+    [-0.95, 56, 20, sway1],
+    [-0.42, 62, 26, sway2],
+    [0.12,  54, 28, sway3],
+    [2.85,  50, 26, sway2],
+  ];
+  for (const [ang, len, droop, sw] of leftFronds) {
+    drawFeatherFrond(buf, 62, 118, ang, len, droop, sw, "moon");
+  }
+
+  // Shorter cycad on far-left edge (x=6, y=218)
+  drawTrunk(buf, 4, 282, 12, 218, 6, 8, 6, true);
+  for (const [ang, len, droop, sw] of [
+    [-1.1, 48, 16, sway2],
+    [-0.5, 56, 22, sway1],
+    [0.05, 54, 24, sway3],
+    [-1.7, 40, 12, sway1],
+  ]) {
+    drawFeatherFrond(buf, 12, 218, ang, len, droop, sw, "moon");
+  }
+
+  // Bottom-left lush fern bushes & foreground rocks
+  for (const [fx, fy, ang, len] of [
+    [26, 276, -1.2, 34], [38, 278, -0.7, 36], [54, 278, -0.45, 34],
+    [76, 279, -0.85, 28], [92, 279, -0.5, 24],
+  ]) {
+    drawFeatherFrond(buf, fx, fy, ang, len, 12, sway3 * 0.7, "moon");
+  }
+  // Left foreground rocks with moonlight highlight
+  drawRock(buf, 22, 274, 16, 9, 18, 17, 16);
+  drawRock(buf, 64, 276, 11, 6, 18, 17, 16);
+
+  // Hanging vines from top-left
+  drawVine(buf, 18, 0, 74, sway1 * 12);
+  drawVine(buf, 42, 0, 48, sway2 * 12);
+  drawVine(buf, 68, 0, 34, sway3 * 12);
+
+  // --- RIGHT FOREGROUND (x = 520..640) ---
+  // Tall silhouetted palm on far right edge, rim-lit by volcano
+  drawTrunk(buf, 626, 284, 594, 134, 624, 9, 4.5, false);
+  for (const [ang, len, droop, sw] of [
+    [-2.75, 62, 26, sway2],
+    [-2.25, 58, 20, sway1],
+    [-1.70, 52, 16, sway3],
+    [-1.10, 48, 16, sway2],
+    [2.95,  54, 28, sway1],
+    [2.50,  48, 26, sway3],
+  ]) {
+    drawFeatherFrond(buf, 594, 134, ang, len, droop, sw, "lava");
+  }
+
+  // Bottom-right fern bushes & craggy rocks
+  for (const [fx, fy, ang, len] of [
+    [612, 276, -2.0, 36], [596, 278, -2.4, 34], [574, 278, -2.6, 30],
+    [554, 279, -2.2, 24],
+  ]) {
+    drawFeatherFrond(buf, fx, fy, ang, len, 12, sway1 * 0.7, "lava");
+  }
+  drawRock(buf, 616, 274, 18, 9, 19, 16, 15);
+  drawRock(buf, 566, 276, 12, 6, 19, 16, 15);
+
+  // Hanging vines from top-right
+  drawVine(buf, 618, 0, 56, sway2 * 10);
+  drawVine(buf, 596, 0, 36, sway1 * 10);
+}
+
+// --- 11. FIREFLIES / DUST MOTES (near left & right foliage) ---
+const FIREFLIES = [
+  { x: 48, y: 175, ph: 0.2 }, { x: 86, y: 205, ph: 1.5 },
+  { x: 34, y: 235, ph: 2.8 }, { x: 108, y: 248, ph: 4.1 },
+  { x: 72, y: 150, ph: 5.0 }, { x: 96, y: 182, ph: 0.9 },
+  { x: 542, y: 238, ph: 2.1 }, { x: 572, y: 210, ph: 3.4 },
+  { x: 588, y: 178, ph: 4.8 }, { x: 556, y: 256, ph: 1.1 },
+];
+
+function drawFireflies(buf, tNorm) {
+  for (const ff of FIREFLIES) {
+    const x = ff.x + Math.sin(tNorm * TAU + ff.ph) * 6;
+    const y = ff.y + Math.cos(tNorm * TAU * 2 + ff.ph) * 3.5;
+    const glow = 0.5 + 0.5 * Math.sin(tNorm * TAU * 2 + ff.ph * 2);
+    if (glow < 0.25) continue;
+    px(buf, x, y, glow > 0.7 ? 23 : 32);
+    if (glow > 0.8) {
+      px(buf, x - 1, y, 32);
+      px(buf, x + 1, y, 32);
+    }
+  }
+}
+
+// --- MAIN FRAME COMPOSITOR ---
+function frame(f) {
+  const tNorm = ((f % FRAMES) + FRAMES) % FRAMES / FRAMES;
+  const buf = new Uint8Array(staticSky); // fast copy of static sky + moon
+
+  drawStars(buf, tNorm);
+  drawClouds(buf, tNorm);
+  drawMidground(buf);
+  drawSmoke(buf, tNorm);
+  drawVolcano(buf, f, tNorm);
+  drawEmbersAndAsh(buf, tNorm);
+  drawWater(buf, tNorm);
+  drawPterodactyl(buf, tNorm);
+  drawGround(buf);
+  drawForeground(buf, tNorm);
+  drawFireflies(buf, tNorm);
+
+  return buf;
+}
+
+module.exports = { W, H, FRAMES, PAL, PAL_RGB, frame };
