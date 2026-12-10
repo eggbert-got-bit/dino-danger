@@ -325,60 +325,101 @@ function drawWord(g, word, cx, yTop, scaleX, scaleY, ramp, extrudeDepth, crackSe
   }
 }
 
-// Cute-fierce T-Rex head peeking over top-left of "DINO"
+// Charming, well-drawn T-Rex head peeking over top-left of "DINO"
 function drawDinoHead(g, ox, oy, blink) {
-  // Snout + head oval
   const head = makeGrid();
   const fillEll = (cx, cy, rx, ry, fn) => {
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
         const nx = (x - cx) / rx, ny = (y - cy) / ry;
         if (nx * nx + ny * ny <= 1) {
-          const lum = -(nx * 0.4 + ny * 0.6);
-          const c = fn ? fn(nx, ny, lum) : (lum > 0.45 ? "g0" : lum > 0.05 ? "g1" : lum > -0.35 ? "g2" : "g3");
+          const lum = -(nx * 0.35 + ny * 0.65);
+          const c = fn ? fn(nx, ny, lum) : (lum > 0.5 ? "g0" : lum > 0.1 ? "g1" : lum > -0.35 ? "g2" : "g3");
           px(head, x, y, c);
         }
       }
     }
   };
 
-  // Neck + back of head + snout
-  fillEll(ox + 10, oy + 14, 7, 8);
-  fillEll(ox + 19, oy + 11, 9, 5.5);
-  // Dark mouth opening + lower green jaw
-  for (let x = ox + 14; x <= ox + 26; x++) {
+  // Neck rising from behind the plaque rim (tucked behind rim, not hanging over basalt)
+  fillEll(ox + 9, oy + 17, 5.2, 4.0, (nx, ny) => (nx > 0.25 ? "g3" : ny < -0.2 ? "g1" : "g2"));
+  // Cranium / back of skull
+  fillEll(ox + 12, oy + 12, 7.5, 6.8);
+  // Raised brow ridge above eye
+  fillEll(ox + 15, oy + 7, 4.2, 2.8, (nx, ny) => (ny < 0 ? "g0" : "g1"));
+  // Upper snout (tapered, slightly squared T-Rex muzzle)
+  fillEll(ox + 23, oy + 11, 7.8, 4.6);
+  fillEll(ox + 28, oy + 11.5, 3.6, 3.4, (nx, ny) => (ny < -0.35 ? "g0" : ny < 0.15 ? "g1" : ny < 0.55 ? "g2" : "g3"));
+  // Cheek & jaw hinge
+  fillEll(ox + 14, oy + 17, 5.8, 4.2, (nx, ny) => (ny > 0.3 ? "g3" : ny > -0.2 ? "g2" : "g1"));
+
+  // Mouth cavity (dark interior between upper & lower jaw)
+  for (let x = ox + 17; x <= ox + 30; x++) {
     px(head, x, oy + 15, "g4");
     px(head, x, oy + 16, "g4");
-    px(head, x, oy + 17, "g3");
   }
-  fillEll(ox + 18, oy + 19, 6.5, 2.2, (nx, ny) => (ny > 0.1 ? "g3" : "g2"));
+  for (let x = ox + 17; x <= ox + 28; x++) {
+    px(head, x, oy + 17, "g4");
+  }
 
-  // Dorsal spikes on top of head
-  for (let i = 0; i < 3; i++) {
-    const sx = ox + 5 + i * 4, sy = oy + 5 - (i === 1 ? 1 : 0);
-    px(head, sx, sy, "f2");
-    px(head, sx, sy + 1, "f3");
+  // Articulated lower jaw with chin
+  fillEll(ox + 22, oy + 19.2, 7.2, 2.3, (nx, ny) => (ny > 0.2 ? "g3" : ny < -0.3 ? "g1" : "g2"));
+  // Jawline shadow under snout
+  for (let x = ox + 16; x <= ox + 29; x++) px(head, x, oy + 14, "g2");
+
+  // Nostril on snout tip
+  px(head, ox + 27, oy + 9, "g4");
+  px(head, ox + 28, oy + 9, "g3");
+  px(head, ox + 27, oy + 8, "g0"); // highlight above nostril
+
+  // Subtle scale texture on cheek & snout
+  px(head, ox + 10, oy + 12, "g2"); px(head, ox + 11, oy + 14, "g2");
+  px(head, ox + 12, oy + 17, "g3"); px(head, ox + 15, oy + 18, "g3");
+  px(head, ox + 21, oy + 10, "g0"); px(head, ox + 24, oy + 10, "g0");
+  px(head, ox + 22, oy + 13, "g2"); px(head, ox + 25, oy + 13, "g2");
+
+  // Sculpted dorsal crest spikes along back of head/neck
+  const spikes = [
+    [ox + 12, oy + 4, 2],
+    [ox + 8, oy + 5, 3],
+    [ox + 5, oy + 8, 3],
+    [ox + 3, oy + 12, 2],
+  ];
+  for (const [sx, sy, h] of spikes) {
+    px(head, sx, sy, "f1");
+    px(head, sx, sy + 1, "f2");
     px(head, sx + 1, sy + 1, "f3");
+    if (h >= 3) {
+      px(head, sx - 1, sy + 2, "f2");
+      px(head, sx, sy + 2, "f3");
+      px(head, sx + 1, sy + 2, "f4");
+    }
   }
 
-  // Sharp white teeth along upper jaw
-  for (let i = 0; i < 3; i++) {
-    const tx = ox + 16 + i * 4, ty = oy + 15;
+  // Row of small pointed upper teeth + 2 lower teeth
+  for (let i = 0; i < 4; i++) {
+    const tx = ox + 18 + i * 3, ty = oy + 15;
     px(head, tx, ty, "w0");
     px(head, tx + 1, ty, "w1");
     px(head, tx, ty + 1, "w0");
   }
+  px(head, ox + 20, oy + 17, "w1");
+  px(head, ox + 26, oy + 17, "w1");
 
-  // Nostril
-  px(head, ox + 24, oy + 9, "g4");
-
-  // Eye (blinks on frames 14..16)
+  // Expressive 4x4 eye with brow shadow, amber iris, pupil & white catchlight
+  // Brow shadow
+  for (let x = ox + 14; x <= ox + 18; x++) px(head, x, oy + 7, "g3");
   if (blink) {
-    for (let x = ox + 13; x <= ox + 16; x++) px(head, x, oy + 10, "g4");
+    for (let x = ox + 14; x <= ox + 17; x++) {
+      px(head, x, oy + 9, "g2");
+      px(head, x, oy + 10, "g4");
+    }
   } else {
-    px(head, ox + 13, oy + 9, "e1"); px(head, ox + 14, oy + 9, "e0"); px(head, ox + 15, oy + 9, "e1");
-    px(head, ox + 13, oy + 10, "e2"); px(head, ox + 14, oy + 10, "K"); px(head, ox + 15, oy + 10, "e1");
-    px(head, ox + 13, oy + 11, "e2"); px(head, ox + 14, oy + 11, "e1"); px(head, ox + 15, oy + 11, "e2");
+    // 4x4 eye socket
+    px(head, ox + 14, oy + 8, "e2"); px(head, ox + 15, oy + 8, "e1"); px(head, ox + 16, oy + 8, "e0"); px(head, ox + 17, oy + 8, "e1");
+    px(head, ox + 14, oy + 9, "e1"); px(head, ox + 15, oy + 9, "w0"); px(head, ox + 16, oy + 9, "K");  px(head, ox + 17, oy + 9, "e1");
+    px(head, ox + 14, oy + 10, "e1"); px(head, ox + 15, oy + 10, "e0"); px(head, ox + 16, oy + 10, "K");  px(head, ox + 17, oy + 10, "e2");
+    px(head, ox + 14, oy + 11, "e2"); px(head, ox + 15, oy + 11, "e1"); px(head, ox + 16, oy + 11, "e2"); px(head, ox + 17, oy + 11, "g3");
   }
 
   // Composite outlined dino head onto main grid
@@ -386,6 +427,34 @@ function drawDinoHead(g, ox, oy, blink) {
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       if (out[y][x] !== ".") g[y][x] = out[y][x];
+    }
+  }
+
+  // Two little clawed dino hands gripping over the sandstone plaque rim
+  const claws = makeGrid();
+  // Left hand gripping the sloped top-left sandstone rim (x ~ 35..41, y ~ 19..24)
+  const lh = [
+    [ox - 1, oy + 19, "g1"], [ox, oy + 19, "g0"], [ox + 1, oy + 19, "g1"],
+    [ox - 2, oy + 20, "g1"], [ox - 1, oy + 20, "g2"], [ox, oy + 20, "g1"], [ox + 1, oy + 20, "g2"], [ox + 2, oy + 20, "g1"],
+    [ox - 2, oy + 21, "g2"], [ox - 1, oy + 21, "g3"], [ox, oy + 21, "g2"], [ox + 1, oy + 21, "g3"], [ox + 2, oy + 21, "g2"],
+    // 3 white claws hooking downward over the rim
+    [ox - 2, oy + 22, "w0"], [ox, oy + 22, "w0"], [ox + 2, oy + 22, "w0"],
+    [ox - 2, oy + 23, "w2"], [ox, oy + 23, "w2"], [ox + 2, oy + 23, "w2"],
+  ];
+  // Right hand gripping the horizontal top rim below the chin (x ~ 54..60, y ~ 18..23)
+  const rh = [
+    [ox + 19, oy + 18, "g0"], [ox + 20, oy + 18, "g1"], [ox + 21, oy + 18, "g0"],
+    [ox + 18, oy + 19, "g1"], [ox + 19, oy + 19, "g1"], [ox + 20, oy + 19, "g2"], [ox + 21, oy + 19, "g1"], [ox + 22, oy + 19, "g2"],
+    [ox + 18, oy + 20, "g2"], [ox + 19, oy + 20, "g3"], [ox + 20, oy + 20, "g2"], [ox + 21, oy + 20, "g3"], [ox + 22, oy + 20, "g2"],
+    // 3 white claws hooking downward over the rim
+    [ox + 18, oy + 21, "w0"], [ox + 20, oy + 21, "w0"], [ox + 22, oy + 21, "w0"],
+    [ox + 18, oy + 22, "w2"], [ox + 20, oy + 22, "w2"], [ox + 22, oy + 22, "w2"],
+  ];
+  for (const [cx, cy, col] of [...lh, ...rh]) px(claws, cx, cy, col);
+  const cOut = outline(claws, "K");
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (cOut[y][x] !== ".") g[y][x] = cOut[y][x];
     }
   }
 }
