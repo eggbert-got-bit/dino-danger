@@ -32,4 +32,13 @@
 - **Weakness**: Ammonite read as a solid disc with random black ticks instead of a coiled shell.
 - **Fix**: Rebuilt the ammonite using a true logarithmic spiral (`r = 1.6 * exp(0.142 * a)`), continuous dark spiral suture between coils, and curved radial ribs with highlight/shadow relief.
 
+## Pass 9 — Additional fossils (raptor claw, footprint, trilobite, vertebrae chain)
+- **Weakness**: Sparse fossil variety in the visible left/right ground zones.
+- **Fix**: Added a curved raptor sickle claw (far-left), recessed 3-toed dino footprint (left-upper), 3-lobed segmented trilobite (right-upper), and articulated tail vertebrae chain (far-right bottom), all positioned outside the middle scoreboard area.
+
+## Pass 10 — Embedded soil crumbs, hairline cracks & fossil sparkle animation
+- **Weakness**: Fossils sat cleanly on top of strata with no overlapping dirt/cracks or subtle animated life.
+- **Fix**: Added soil crumbs and hairline geological cracks overlapping fossil edges so they sit embedded in the strata, plus a subtle periodic 48-frame sparkle glint on the T. rex skull brow and ammonite whorl; exported final `bg_sheet.png` and `bg_preview.gif`.
+
+
 

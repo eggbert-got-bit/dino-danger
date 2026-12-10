@@ -1183,10 +1183,117 @@ const staticGround = (() => {
     renderFossil(m, new Set(), TONE_AGED);
   }
 
+  // FOSSIL 6 (Far-left mid): Curved Raptor Sickle Claw at (22, 310)
+  {
+    const m = new Set(), groove = new Set();
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const ang = -0.7 + u * 2.15;
+      const x = 18 + Math.cos(ang) * (10 - u * 1.5);
+      const y = 312 + Math.sin(ang) * (11 - u * 1.5);
+      const r = 3.2 * (1 - u * 0.78);
+      addDisc(m, x, y, Math.max(0.6, r));
+      if (u > 0.15 && u < 0.78) groove.add(`${Math.round(x)},${Math.round(y)}`);
+    }
+    // Knuckle base of claw
+    addDisc(m, 23, 303, 3.3);
+    renderFossil(m, groove, TONE_PALE);
+  }
+
+  // FOSSIL 7 (Left-upper): 3-Toed Dino Footprint impression at (160, 294)
+  {
+    const cx = 160, cy = 295;
+    // Recessed dark footprint cast with subtle rim highlight
+    const toes = [
+      [cx - 8, cy - 6, cx - 2, cy + 1],
+      [cx, cy - 9, cx, cy + 2],
+      [cx + 8, cy - 6, cx + 2, cy + 1],
+    ];
+    for (const [x0, y0, x1, y1] of toes) {
+      const steps = 10;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const x = Math.round(x0 + (x1 - x0) * u);
+        const y = Math.round(y0 + (y1 - y0) * u);
+        putG(x, y, 33);
+        putG(x + 1, y, 33);
+        putG(x, y + 1, 34);
+        if (i > 1) putG(x - 1, y - 1, 37); // subtle lit rim on upper-left edge
+      }
+    }
+    // Heel pad
+    for (let dy = 0; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        if (dx * dx + dy * dy <= 9) putG(cx + dx, cy + 2 + dy, 33);
+      }
+    }
+  }
+
+  // FOSSIL 8 (Right-upper): Segmented Trilobite at (508, 296)
+  {
+    const m = new Set(), grooves = new Set();
+    const cx = 508, cy = 296;
+    // Cephalon (head shield)
+    for (let dy = -5; dy <= 0; dy++) {
+      for (let dx = -7; dx <= 7; dx++) {
+        if ((dx / 7.2) ** 2 + ((dy + 1) / 4.8) ** 2 <= 1) m.add(`${cx + dx},${cy + dy}`);
+      }
+    }
+    // Segmented thorax + pygidium tapering down
+    for (let seg = 0; seg < 5; seg++) {
+      const sy = cy + 1 + seg * 2;
+      const hw = Math.round(6.5 - seg * 0.85);
+      for (let dx = -hw; dx <= hw; dx++) {
+        m.add(`${cx + dx},${sy}`);
+        m.add(`${cx + dx},${sy + 1}`);
+      }
+      // Horizontal segment groove
+      for (let dx = -hw + 1; dx <= hw - 1; dx++) grooves.add(`${cx + dx},${sy + 1}`);
+    }
+    // Axial lobe grooves (3-lobed trilobite body)
+    for (let y = cy - 2; y <= cy + 9; y++) {
+      grooves.add(`${cx - 2},${y}`);
+      grooves.add(`${cx + 2},${y}`);
+    }
+    renderFossil(m, grooves, TONE_AGED);
+  }
+
+  // FOSSIL 9 (Far-right bottom): Articulated Vertebrae Chain at (600..630, 334..348)
+  {
+    const m = new Set(), grooves = new Set();
+    for (let i = 0; i < 4; i++) {
+      const vx = 602 + i * 8;
+      const vy = 335 + i * 3.5;
+      const r = 2.8 - i * 0.3;
+      addDisc(m, vx, vy, r);
+      addLine(m, vx, vy - 1, vx + 1, vy - 4.5 + i * 0.5, 0.9);
+      if (i > 0) grooves.add(`${Math.round(vx - 3)},${Math.round(vy - 1)}`);
+    }
+    renderFossil(m, grooves, TONE_IVORY);
+  }
+
+  // Embedded soil crumbs & hairline cracks overlapping fossil edges so they sit IN the strata
+  const crumbs = [
+    [48, 319, 34], [54, 324, 35], [78, 329, 35], [96, 314, 34], // T. rex skull edges
+    [131, 333, 35], [154, 339, 34], [174, 326, 35],             // ribcage edges
+    [484, 332, 35], [512, 325, 34],                             // femur edges
+    [548, 328, 35], [576, 336, 34], [574, 308, 35],             // ammonite edges
+    [504, 303, 34], [25, 319, 35],                              // trilobite & claw edges
+  ];
+  for (const [cx, cy, c] of crumbs) {
+    putG(cx, cy, c);
+    putG(cx + 1, cy, c);
+    putG(cx, cy + 1, 33);
+  }
+  // Hairline geological cracks crossing near/into fossil edges
+  drawCrack(82, 294, 9, 1.3);
+  drawCrack(556, 300, 10, 1.1);
+  drawCrack(494, 318, 8, 0.8);
+
   return b;
 })();
 
-function drawGround(buf) {
+function drawGround(buf, tNorm) {
   for (let y = GROUND_Y - 14; y < H; y++) {
     const off = y * W;
     for (let x = 0; x < W; x++) {
@@ -1194,6 +1301,19 @@ function drawGround(buf) {
       if (c >= 0) buf[off + x] = c;
     }
   }
+  // Subtle periodic sparkle glint on T. rex brow (66, 297) and ammonite whorl (559, 314)
+  const drawGlint = (gx, gy, phaseOff) => {
+    const p = (tNorm + phaseOff) % 1;
+    if (p < 0.08) {
+      px(buf, gx, gy, 7);
+      if (p > 0.02 && p < 0.06) {
+        px(buf, gx - 1, gy, 39); px(buf, gx + 1, gy, 39);
+        px(buf, gx, gy - 1, 39); px(buf, gx, gy + 1, 39);
+      }
+    }
+  };
+  drawGlint(66, 297, 0.05);
+  drawGlint(559, 314, 0.55);
 }
 
 // --- 10. FOREGROUND FRAMING (LEFT & RIGHT EDGES ONLY; x 120..520 STAYS CALM) ---
@@ -1412,7 +1532,7 @@ function frame(f) {
   drawEmbersAndAsh(buf, tNorm);
   drawWater(buf, tNorm);
   drawPterodactyl(buf, tNorm);
-  drawGround(buf);
+  drawGround(buf, tNorm);
   drawForeground(buf, tNorm);
   drawFireflies(buf, tNorm);
 
