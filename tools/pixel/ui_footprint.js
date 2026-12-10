@@ -33,5 +33,5 @@ function footprint(st, seed, glow) {
   return g;
 }
 const LETTER_DY = 4.5, LETTER_DX = 0.4; // art px offset of the letter from tile centre: centred on the palm (heel), glyph ink nudged right
-module.exports = { footprint, LETTER_DY, LETTER_DX };
+module.exports = { footprint, mask, LETTER_DY, LETTER_DX };
 if (require.main === module) { const out = process.argv[2] || "assets/ui/fossil"; fs.mkdirSync(out, { recursive: true }); for (const st of Object.keys(STONE)) write(out, `footprint_${st}`, footprint(st, 5, false)); write(out, "footprint_hot", footprint("sand", 5, true)); console.log("ok"); }
