@@ -479,17 +479,20 @@ function drawSmoke(buf, tNorm) {
     return { ...p, age };
   }).sort((a, b) => b.age - a.age);
 
+  const burstGlow = Math.max(0, Math.sin((tNorm - 0.15) * TAU) - 0.5) * 0.6;
+
   for (const p of items) {
     const a = p.age;
     // Start right inside the crater mouth so there is zero gap
-    const cx0 = VOLC_X + a * 135 + Math.sin(a * TAU * 1.5 + p.wobble) * 8 + p.wobble * a;
-    const cy0 = VOLC_TOP + 1 - a * 155;
-    const r0 = (11 + a * 28) * p.sizeMul;
+    const cx0 = VOLC_X + a * 138 + Math.sin(a * TAU * 1.5 + p.wobble) * 9 + p.wobble * a;
+    const cy0 = VOLC_TOP + 1 - a * 158;
+    const r0 = (10 + a * 29) * p.sizeMul;
 
-    // 2 overlapping sub-puffs per billow for organic cloud shape
+    // 3 overlapping cauliflower lobes per billow for distinct sculpted smoke clouds
     const subs = [
       [cx0, cy0, r0],
-      [cx0 + p.subOffX * (0.4 + a), cy0 + p.subOffY * (0.4 + a), r0 * 0.78],
+      [cx0 + p.subOffX * (0.45 + a), cy0 + p.subOffY * (0.45 + a) - r0 * 0.22, r0 * 0.76],
+      [cx0 - p.subOffX * (0.35 + a * 0.7), cy0 + r0 * 0.18, r0 * 0.66],
     ];
     for (const [cx, cy, r] of subs) {
       if (cy + r < -5 || cx - r > W + 5) continue;
@@ -502,15 +505,19 @@ function drawSmoke(buf, tNorm) {
           const dx = x - cx, dy = y - cy;
           const d = Math.hypot(dx, dy) / r;
           if (d > 1) continue;
-          if (d > 0.82 && bayer(x, y) < (d - 0.82) / 0.18) continue;
+          if (d > 0.80 && bayer(x, y) < (d - 0.80) / 0.20) continue;
 
           const under = dy / r; // -1 top .. +1 bottom
-          const heat = Math.max(0, 1 - a * 1.35);
+          const leftness = -dx / r; // +1 left .. -1 right
+          const heat = Math.max(0, 1 - a * 1.28) + burstGlow * (1 - a);
           let c = 11;
-          if (under > 0.30 && heat > 0.12) c = heat > 0.48 ? 14 : 13;
-          else if (under > 0.08 && heat > 0.35) c = 13;
-          else if (under < -0.28) c = 10;
-          else if (dx < -r * 0.25 && under < 0.15) c = 12;
+          // Bright fiery underside near crater, fading to warm brown-orange higher up
+          if (under > 0.36 && heat > 0.68) c = 21;
+          else if (under > 0.22 && heat > 0.16) c = heat > 0.45 ? 14 : 13;
+          else if (under > 0.04 && heat > 0.38) c = 13;
+          // Sculpted lobe shading: dark shadow core, cool moonlit top-left highlight
+          else if (leftness > 0.35 && under < 0.05 && d > 0.45) c = 12;
+          else if (under < -0.22 || (d < 0.52 && under < 0.12)) c = 10;
           else c = 11;
           buf[y * W + x] = c;
         }
@@ -572,14 +579,17 @@ function drawVolcano(buf, f, tNorm) {
       px(buf, x, y, c);
     }
 
-    // Lava lake inside crater
+    // Churning lava lake inside crater (floating dark crust islands + bright bubbling veins)
     for (let y = lakeTop; y <= Math.min(lakeBot, frontLip - 1); y++) {
       const ny = (y - VOLC_TOP) / CRATER_RY;
       const d = nx * nx + ny * ny;
-      const bubble = Math.sin(x * 0.4 + f * TAU / 12) * Math.cos(y * 0.7 - f * TAU / 16);
+      const wave1 = Math.sin(x * 0.35 + tNorm * TAU * 2) * Math.cos(y * 0.85 - tNorm * TAU * 2);
+      const wave2 = Math.sin(x * 0.72 - y * 0.6 + tNorm * TAU * 3);
+      const burst = Math.max(0, Math.sin((tNorm - 0.15) * TAU) - 0.55) * 2.2; // periodic eruption surge
       let c = 21;
-      if (d < 0.35 && (pulse > 0.45 || bubble > 0.3)) c = 23;
-      else if (d < 0.58 || bubble > 0.4) c = 22;
+      if (wave1 < -0.45 && d > 0.18 && burst < 0.3) c = 20; // cooled crust island
+      else if (d < 0.35 && (pulse > 0.4 || wave2 > 0.35 || burst > 0.4)) c = 23;
+      else if (d < 0.62 || wave1 > 0.25 || burst > 0.2) c = 22;
       px(buf, x, y, c);
     }
 
@@ -590,6 +600,36 @@ function drawVolcano(buf, f, tNorm) {
       let c = dy === 0 ? (lipThick === 1 ? 21 : 20) : (dy === 1 ? 18 : 16);
       if (nx < -0.55 && dy === 1) c = 3; // moonlit left rim shoulder
       px(buf, x, y, c);
+    }
+  }
+
+  // Subtle animated heat-haze shimmer directly above the crater
+  for (let y = VOLC_TOP - 22; y < VOLC_TOP - 3; y++) {
+    const hT = (VOLC_TOP - 3 - y) / 19;
+    const shift = Math.round(Math.sin(y * 0.7 - tNorm * TAU * 3) * (1 - hT) * 1.6);
+    if (shift === 0) continue;
+    const x0 = VOLC_X - CRATER_RX + 4;
+    const x1 = VOLC_X + CRATER_RX - 4;
+    const row = buf.slice(y * W + x0, y * W + x1 + 1);
+    for (let x = x0; x <= x1; x++) {
+      const src = clamp(x - x0 + shift, 0, row.length - 1);
+      buf[y * W + x] = row[src];
+    }
+  }
+
+  // Periodic eruption burst (lava fountain + molten bombs peaking around frames 12..24)
+  const burstPhase = (tNorm + 0.75) % 1; // 0..1; active during 0..0.38
+  if (burstPhase < 0.38) {
+    const bp = burstPhase / 0.38; // 0..1
+    const arc = Math.sin(bp * Math.PI); // 0 -> 1 -> 0
+    for (let i = 0; i < 12; i++) {
+      const spread = (rnd(i, 101) - 0.5) * 34;
+      const maxH = 14 + rnd(i, 102) * 30;
+      const bx = VOLC_X + spread * (0.25 + bp * 0.95);
+      const by = VOLC_TOP - 3 - arc * maxH + Math.pow(bp, 2) * 6;
+      const c = bp < 0.45 ? 23 : bp < 0.75 ? 22 : 21;
+      px(buf, bx, by, c);
+      if (arc > 0.45) px(buf, bx - spread * 0.04, by + 1, 20);
     }
   }
 
