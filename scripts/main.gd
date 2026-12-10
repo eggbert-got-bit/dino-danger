@@ -400,7 +400,7 @@ func _card_view(card: Dictionary) -> Control:
     title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
     root.add_child(title)
     var rule := str(info["rule"])
-    root.add_child(_card_text(rule, 34 if rule.length() <= 20 else 26, info["fg"], Vector2(14, 113) * sc, Vector2(72, 15) * sc))
+    root.add_child(_card_text(rule, 34 if rule.length() <= 20 else 26, info["fg"], Vector2(17, 113) * sc, Vector2(66, 15) * sc))
     return root
 
 

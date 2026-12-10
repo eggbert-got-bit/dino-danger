@@ -51,14 +51,12 @@ function draw(ty, vn = "spine") {
   // PASS 6: gems at the four window corners
   for (const [cx, cy] of [[WX0 + 1, WY0 + 1], [WX1 - 1, WY0 + 1], [WX0 + 1, WY1 - 1], [WX1 - 1, WY1 - 1]]) { rect(cx - 2, cy - 2, 5, 5, K); rect(cx - 1, cy - 1, 3, 3, ty.gem[1]); px(cx - 1, cy - 1, ty.gem[0]); px(cx + 1, cy + 1, ty.gem[2]); }
   // PASS 7: title plaque: carved stone, dithered, with end gems and rune ticks
-  const box = (x, y, w, h, fill, hi, lo, alt) => { rect(x, y, w, h, K); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) px(x + i, y + j, alt && chk(x + i, y + j) && j < h / 2 ? alt : fill); rect(x + 1, y + 1, w - 2, 1, hi); rect(x + 1, y + h - 2, w - 2, 1, lo); };
+  const box = (x, y, w, h, fill, hi, lo, alt) => { rect(x, y, w, h, K); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) px(x + i, y + j, alt && chk(x + i, y + j) && j < h / 2 ? alt : fill);
+    for (let i = 1; i < w - 1; i++) { px(x + i, y + 1, hi); px(x + i, y + 2, m); px(x + i, y + h - 2, lo); px(x + i, y + h - 3, d); } for (let j = 1; j < h - 1; j++) { px(x + 1, y + j, hi); px(x + 2, y + j, m); px(x + w - 2, y + j, lo); px(x + w - 3, y + j, d); } };
   const PX = X0 + 5, PW = X1 - X0 - 9;
   box(PX, PLQ.y, PW, PLQ.h, "#241810", m, dd, "#33241a");
-  for (const gx of [PX + 4, PX + PW - 8]) { rect(gx, PLQ.y + 5, 4, 4, ty.gem[1]); px(gx, PLQ.y + 5, ty.gem[0]); px(gx + 1, PLQ.y + 5, ty.gem[0]); px(gx + 3, PLQ.y + 8, ty.gem[2]); px(gx + 2, PLQ.y + 8, ty.gem[2]); }
-  for (const rx of [PX + 11, PX + 14, PX + PW - 13, PX + PW - 16]) { px(rx, PLQ.y + 7, m); px(rx, PLQ.y + 8, d); }
   // PASS 8: rule panel: card colour with stippled corners (looks like worn parchment) and a footprint trail
   box(PX, RUL.y, PW, RUL.h, ty.bg, l, d, null);
-  for (let j = 2; j < RUL.h - 2; j++) for (let i = 2; i < PW - 2; i++) { const ex = Math.min(i - 2, PW - 3 - i), ey = Math.min(j - 2, RUL.h - 3 - j); if (ex + ey < 3 && chk(i, j)) px(PX + i, RUL.y + j, d + "38"); }
   const FOOT = ["x.x.x", "x.x.x", ".xxx.", ".xxx."]; [[39, 1], [47, 0], [55, 1]].forEach(([fx, dy]) => FOOT.forEach((r, j) => [...r].forEach((c, i) => c === "x" && px(fx + i, RUL.y + RUL.h - 8 + dy + j, d))));
     if (V.ring === "vine") { for (let t = 0; t < 70; t++) { const y = Y0 + 12 + t * 1.5; if (y > PLQ.y - 8) break; for (const [bx, ph] of [[X0 + 3, 0], [X1 - 3, 3]]) { const x = bx + Math.round(Math.sin(t / 4 + ph) * 1.4); px(x, y, "#2a6d2c"); if (t % 7 === 3) { px(x + (ph ? -2 : 2), y, "#4fb04a"); px(x + (ph ? -3 : 3), y - 1, "#4fb04a"); px(x + (ph ? -2 : 2), y + 1, "#2a6d2c"); } } }
     for (let x = X0 + 12, t = 0; x < X1 - 10; x += 1, t++) { if (Math.abs(x - 50) < 6) continue; const y = Y1 - 3 + Math.round(Math.sin(t / 3) * 1.2); px(x, y, "#2a6d2c"); if (t % 8 === 4) { px(x, y - 2, "#4fb04a"); px(x + 1, y - 2, "#4fb04a"); px(x - 1, y + 2, "#2a6d2c"); } } }
