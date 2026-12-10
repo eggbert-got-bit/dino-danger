@@ -1297,13 +1297,16 @@ const staticGround = (() => {
       const nB  = !maskSet.has(key(x, y + 1)) || holeSet.has(key(x, y + 1));
       const nBR = !maskSet.has(key(x + 1, y + 1)) || holeSet.has(key(x + 1, y + 1));
       const nB2 = !maskSet.has(key(x, y + 2)) || holeSet.has(key(x, y + 2));
+      const nB3 = !maskSet.has(key(x, y + 3)) || holeSet.has(key(x, y + 3));
       const nR  = !maskSet.has(key(x + 1, y)) || holeSet.has(key(x + 1, y));
+      const nR2 = !maskSet.has(key(x + 2, y)) || holeSet.has(key(x + 2, y));
 
       let c = cMid;
       if (nT || (nTL && nL)) c = cHi;
       else if (nB && nR) c = cDeep;
       else if (nB || nBR) c = cDeep;
       else if (nB2 || nR) c = cShade;
+      else if (nB3 && nR2) c = cShade;
       putG(x, y, c);
     }
   };
@@ -1355,8 +1358,27 @@ const staticGround = (() => {
 
     renderFossil(m, holes, TONE_IVORY);
 
-    // Extra brow-ridge highlight & jaw-hinge crease detail
-    for (let x = 61; x <= 72; x++) putG(x, 296, 7);
+    // Extra brow-ridge highlight, cheekbone/snout 3D shading & jaw-hinge crease detail
+    for (let x = 61; x <= 72; x++) {
+      putG(x, 296, 7);
+      if (m.has(`${x},300`) && !holes.has(`${x},300`)) putG(x, 300, 38);
+    }
+    // Upper snout ridge highlight & lower maxilla curvature shade
+    for (let x = 76; x <= 93; x++) {
+      if (m.has(`${x},301`) && !holes.has(`${x},301`)) putG(x, 301, 7);
+      if (m.has(`${x},313`) && !holes.has(`${x},313`)) putG(x, 313, 38);
+      if (m.has(`${x},314`) && !holes.has(`${x},314`)) putG(x, 314, 37);
+    }
+    // Jugal cheekbone highlight + shaded cheek hollow beneath
+    for (let x = 55; x <= 68; x++) {
+      if (m.has(`${x},312`) && !holes.has(`${x},312`)) putG(x, 312, 7);
+      if (m.has(`${x},314`) && !holes.has(`${x},314`)) putG(x, 314, 38);
+    }
+    // Lower jaw underside cylindrical shade
+    for (let x = 58; x <= 92; x++) {
+      const jy = Math.round(323 + (x - 58) * 0.14);
+      if (m.has(`${x},${jy}`) && !holes.has(`${x},${jy}`)) putG(x, jy, 38);
+    }
     putG(52, 318, 33); putG(53, 319, 36); putG(54, 320, 36);
 
     // Dark recessed mouth cavity behind teeth so both rows pop cleanly
@@ -1450,10 +1472,10 @@ const staticGround = (() => {
     }
     renderFossil(m, suture, TONE_IVORY);
 
-    // Curved radial ribs with highlight/shadow relief along the outer & middle whorls
-    for (let a = 4.5; a <= 17.4; a += 0.48) {
+    // Curved radial ribs with highlight/shadow relief along the outer & middle whorls (incl. outer chamber)
+    for (let a = 4.5; a <= 18.2; a += 0.44) {
       const rMid = 1.6 * Math.exp(0.142 * a);
-      const halfSpan = rMid * 0.24;
+      const halfSpan = rMid * 0.25;
       for (let s = -halfSpan; s <= halfSpan; s += 0.65) {
         const ang = a + (s / Math.max(2, rMid)) * 0.35; // gentle backward curve
         const rx = Math.round(cx + Math.cos(ang) * (rMid + s));
@@ -1461,11 +1483,11 @@ const staticGround = (() => {
         const key = `${rx},${ry}`;
         if (!m.has(key) || suture.has(key)) continue;
         // Shadow trough on rib
-        putG(rx, ry, 36);
+        putG(rx, ry, 37);
         // Lit ridge adjacent to trough
         const hx = Math.round(rx - Math.sin(ang));
         const hy = Math.round(ry + Math.cos(ang));
-        if (m.has(`${hx},${hy}`) && !suture.has(`${hx},${hy}`)) putG(hx, hy, 39);
+        if (m.has(`${hx},${hy}`) && !suture.has(`${hx},${hy}`)) putG(hx, hy, 7);
       }
     }
     // Center umbilicus shadow
@@ -1491,6 +1513,17 @@ const staticGround = (() => {
     // Subtle condyle notch
     grooves.add("469,334"); grooves.add("525,321");
     renderFossil(m, grooves, TONE_PALE);
+    // Cylindrical 3D shaft highlight (upper) & recessed condyle/shaft shading (lower)
+    for (let i = 3; i <= 41; i++) {
+      const u = i / 44;
+      const sx = Math.round(474 + u * 46);
+      const sy = Math.round(333 - u * 11 + Math.sin(u * Math.PI) * 1.2);
+      if (m.has(`${sx},${sy - 1}`)) putG(sx, sy - 1, 7);
+      if (m.has(`${sx},${sy + 1}`)) putG(sx, sy + 1, 38);
+      if (m.has(`${sx},${sy + 2}`)) putG(sx, sy + 2, 37);
+    }
+    putG(472, 334, 37); putG(473, 334, 38);
+    putG(522, 321, 37); putG(523, 322, 38);
   }
 
   // FOSSIL 5 (Far-left bottom): Small Long Bone with sculpted knuckles
@@ -1621,16 +1654,16 @@ const staticGround = (() => {
   }
 
   // --- SECOND DEEPER ROW OF FOSSILS IN DARKER LOWER STRATA (y = 344..358, aged tone for depth) ---
-  // Deep 1 (Left-bottom): Small aged ammonite at (76, 350)
+  // Deep 1 (Left-bottom): Small aged ammonite at (76, 347) — fully inside frame (no bottom-edge clipping)
   {
-    const cx = 76, cy = 350;
+    const cx = 76, cy = 347;
     const m = new Set(), suture = new Set();
-    for (let a = 0; a <= 14.5; a += 0.06) {
-      const r = 1.1 * Math.exp(0.135 * a);
-      addDisc(m, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.7 + r * 0.25);
+    for (let a = 0; a <= 13.8; a += 0.06) {
+      const r = 1.0 * Math.exp(0.132 * a);
+      addDisc(m, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.65 + r * 0.24);
     }
-    for (let a = 1.5; a <= 13.5; a += 0.07) {
-      const rIn = 1.1 * Math.exp(0.135 * a) - (0.5 + 1.1 * Math.exp(0.135 * a) * 0.22);
+    for (let a = 1.5; a <= 12.8; a += 0.07) {
+      const rIn = 1.0 * Math.exp(0.132 * a) - (0.45 + 1.0 * Math.exp(0.132 * a) * 0.21);
       if (rIn > 1.0) suture.add(`${Math.round(cx + Math.cos(a) * rIn)},${Math.round(cy + Math.sin(a) * rIn)}`);
     }
     renderFossil(m, suture, TONE_AGED);

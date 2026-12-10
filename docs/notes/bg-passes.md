@@ -108,5 +108,17 @@
 - **Weakness**: The left lava river branch started to the right of the main channel and crossed over it in an unnatural figure-8 loop.
 - **Fix**: Anchored both secondary branches directly to the main channel at `t = 0.34` and `t = 0.56` (`mainLeft(0.34)` / `mainLeft(0.56)`) so they diverge cleanly downhill into separate deltas.
 
+## Pass 26 — Fix bottom-edge clipping of small ammonite & deepen fossil 3D shading
+- **Weakness**: The deep-row small ammonite on the bottom-left was cut off at `y = 360`, and `renderFossil` left wide bone interiors too flat.
+- **Fix**: Repositioned the small ammonite to `cy = 347` with slightly tighter whorl (`a <= 13.8`) so it sits 100% inside the frame, and extended `renderFossil` interior shade checks (`nB3 && nR2`) for rounder 3D bone volume.
+
+## Pass 27 — Sculpt T. rex skull internal shading
+- **Weakness**: T. rex skull face read as a flat pale ivory cutout despite crisp fenestrae and teeth.
+- **Fix**: Added directional internal bone shading on the T. rex skull: brow-ridge highlight and under-brow shadow, upper snout ridge highlight, maxilla curvature shade, jugal cheekbone highlight/hollow, and lower-jaw cylindrical shading.
+
+## Pass 28 — Large ammonite outer-chamber ribs & femur 3D cylindrical shading
+- **Weakness**: The large ammonite's outer chamber mouth was a blank ivory blob, and the femur shaft lacked cylindrical shading.
+- **Fix**: Extended the ammonite's curved radial ribs through `a <= 18.2` with `37`/`7` trough-and-ridge contrast, and added upper-shaft highlights (`7`), lower-shaft shading (`38`/`37`), and intercondylar grooves to the femur.
+
 
 
