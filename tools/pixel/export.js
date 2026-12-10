@@ -1,9 +1,9 @@
 // Exports the pixel-art volcano sprites as 4-frame PNG sheets into assets/pixel/.
 // Run from the project root: node tools/pixel/export.js
 const fs = require("fs"), zlib = require("zlib");
-const MODE = process.argv[2], lib = require(MODE === "hd" ? "./sprites_hd.js" : MODE === "meteor" ? "./sprites_meteor.js" : MODE === "eggs" ? "./sprites_eggs.js" : MODE === "point" ? "./sprites_point.js" : MODE === "meteor5" ? "./sprites_meteor5.js" : "./sprites.js");
+const MODE = process.argv[2], lib = require(MODE === "hd" ? "./sprites_hd.js" : MODE === "meteor" ? "./sprites_meteor.js" : MODE === "chests" ? "./sprites_chests.js" : MODE === "eggs" ? "./sprites_eggs.js" : MODE === "point" ? "./sprites_point.js" : MODE === "meteor5" ? "./sprites_meteor5.js" : "./sprites.js");
 const { W, H, N, sprites, PAL } = lib;
-const FRAMES = N, NAMES = MODE === "hd" ? ["a_hd", "b_hd"] : ["meteor", "meteor5", "point", "eggs"].includes(MODE) ? lib.names : ["a", "b", "c", "d"], PREFIX = lib.prefix || "volcano_";
+const FRAMES = N, NAMES = MODE === "hd" ? ["a_hd", "b_hd"] : ["meteor", "meteor5", "point", "eggs", "chests"].includes(MODE) ? lib.names : ["a", "b", "c", "d"], PREFIX = lib.prefix || "volcano_";
 
 const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = crcTable[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };

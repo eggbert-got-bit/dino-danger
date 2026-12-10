@@ -11,6 +11,11 @@ const PIXEL_SHEETS := {
     "egg3": "res://assets/pixel/egg_3.png",
     "egg4": "res://assets/pixel/egg_4.png",
     "egg5": "res://assets/pixel/egg_5.png",
+    "chest6": "res://assets/pixel/chest_6.png",
+    "chest7": "res://assets/pixel/chest_7.png",
+    "chest8": "res://assets/pixel/chest_8.png",
+    "chest9": "res://assets/pixel/chest_9.png",
+    "chest10": "res://assets/pixel/chest_10.png",
 }
 const PIXEL_FRAMES := 32
 const PIXEL_FPS := 8.0

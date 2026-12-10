@@ -339,7 +339,7 @@ func _show_question(letter: String, q: Dictionary) -> void:
 func _card_info(card: Dictionary) -> Dictionary:
     match card["kind"]:
         "point":
-            return {"name": "+%d Points" % card["value"], "art": "egg%d" % card["value"] if card["value"] <= 5 else "egg", "bg": ACCENT, "fg": DARK, "rule": "Keep the points, or draw again for more."}
+            return {"name": "+%d Points" % card["value"], "art": _point_art(card["value"]), "bg": ACCENT, "fg": DARK, "rule": "Keep the points, or draw again for more."}
         "hazard":
             return {"name": "VOLCANO!", "art": "volcano", "bg": HAZARD_BG, "fg": Color.WHITE, "rule": "Your team loses all points and the turn ends."}
         "all":
@@ -349,6 +349,15 @@ func _card_info(card: Dictionary) -> Dictionary:
         "rare":
             return {"name": "RARE CARD", "art": "gem", "bg": RARE_BG, "fg": RARE_FG, "rule": "Reveal it, or take 5 points?"}
     return {"name": "?", "art": "?", "bg": TILE, "fg": TEXT, "rule": ""}
+
+
+## Pixel art key for a point card: eggs for +1..+5, treasure chests for the special +6..+10.
+func _point_art(value: int) -> String:
+    if value >= 1 and value <= 5:
+        return "egg%d" % value
+    if value >= 6 and value <= 10:
+        return "chest%d" % value
+    return "egg"
 
 
 func _card_view(card: Dictionary) -> Control:

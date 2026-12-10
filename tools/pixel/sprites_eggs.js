@@ -110,7 +110,11 @@ function scene(n, f, mode = 'D') {
   post.push(() => { for (const [x, y, rx, k] of dust) for (const sd of [-1, 1]) { const px = x + sd * (rx - 2 + k * 2), py = y - 4 - k * .7, r = k < 2 ? 1 : 0; if (k >= 4 && k % 2) continue; disc(o, px, py, r, k < 2 ? 'N' : k < 4 ? 'n' : 'm'); if (k < 3) o.px(px + sd, py + 1, 'n'); } });
   o.outline('K'); post.forEach((fn) => fn());
   if (n === 5) goldFx(o, f);
-  // ---- background layer (empty cells only)
+  backdrop(o, f, n);
+  return o.g;
+}
+// shared island backdrop (sky, sun, mountains, volcano, palms, ground, pollen). Draws on empty cells only.
+function backdrop(o, f, n) {
   if (n === 5) { const pr = 15 + Math.round(1.5 * Math.sin(f / N * TAU * 2)); for (let y = 0; y < 56; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - 35, (y - 40) * 1.05); if (d < pr && d > pr - 8 && (x + y) % 2 === 0) o.bpx(x, y, 'gl'); else if (d < pr - 8 && (x + y) % 4 === 0) o.bpx(x, y, 'gl'); } }
   // sun, glow
   disc(o, 58, 10, 5, 'sun', 'bpx'); disc(o, 58, 10, 3, 'sun2', 'bpx');
@@ -147,4 +151,4 @@ const mix = (a, b) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i,
 const PAL = [], sprites = [], names = [];
 for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], xm: mix(T.x[0], T.x[1]), D2: '#2e1a0e', x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: n === 5 ? '#f7d27a' : T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
 for (const m of ['A', 'B', 'C']) for (let n = 1; n <= 5; n++) { PAL.push(PAL[n - 1]); sprites.push((f = 0) => scene(n, f, m)); names.push(m + n); }
-module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_', exportCount: 5 };
+module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_', exportCount: 5, helpers: { mk, disc, sparkle, rnd, backdrop, COMMON, line } };
