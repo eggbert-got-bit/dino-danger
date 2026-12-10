@@ -56,5 +56,13 @@
 - **Weakness**: Lava river pulses were too fine and uniform to read clearly as flowing magma.
 - **Fix**: Lengthened the river flow wavelength to 24 px with bright white-yellow (`23`) travelling magma slugs and added animated molten splashes popping at the branch junction and waterline deltas.
 
+## Pass 14 — Volcanic lightning & brighter eruption burst with arcing lava bombs
+- **Weakness**: Eruption burst was subtle and lacked dramatic atmospheric spectacle in the ash plume.
+- **Fix**: Added a flickering jagged volcanic lightning bolt inside the ash column during the eruption peak (frames 16, 17, 19), a bright lava fountain at the crater mouth, and 16 arcing lava bombs with 4-step glowing trails.
+
+## Pass 15 — Pyroclastic smoke underglow & bolder lake lava reflection
+- **Weakness**: Smoke underside and lake lava reflection were slightly muted compared to the brighter crater and lava rivers.
+- **Fix**: Intensified pyroclastic underlighting (`22`/`21`/`14`) on the lower smoke billows and expanded the lake lava reflection with bright `23` hot-yellow shimmer streaks and secondary delta reflections.
+
 
 

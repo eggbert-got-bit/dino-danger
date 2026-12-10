@@ -531,10 +531,11 @@ function drawSmoke(buf, tNorm) {
           const leftness = -dx / r; // +1 left .. -1 right
           const heat = Math.max(0, 1 - a * 1.28) + burstGlow * (1 - a);
           let c = 11;
-          // Bright fiery underside near crater, fading to warm brown-orange higher up
-          if (under > 0.36 && heat > 0.68) c = 21;
-          else if (under > 0.22 && heat > 0.16) c = heat > 0.45 ? 14 : 13;
-          else if (under > 0.04 && heat > 0.38) c = 13;
+          // Rich pyroclastic underside glow near crater, fading to warm ember-brown higher up
+          if (under > 0.34 && heat > 0.78) c = 22;
+          else if (under > 0.28 && heat > 0.52) c = 21;
+          else if (under > 0.16 && heat > 0.16) c = heat > 0.40 ? 14 : 13;
+          else if (under > 0.02 && heat > 0.32) c = 13;
           // Sculpted lobe shading: dark shadow core, cool moonlit top-left highlight
           else if (leftness > 0.35 && under < 0.05 && d > 0.45) c = 12;
           else if (under < -0.22 || (d < 0.52 && under < 0.12)) c = 10;
@@ -543,6 +544,27 @@ function drawSmoke(buf, tNorm) {
         }
       }
     }
+  }
+
+  // Volcanic lightning bolt flickering inside the ash plume during eruption peak (frames 16, 17, 19)
+  const fIdx = Math.round(tNorm * FRAMES) % FRAMES;
+  if (fIdx === 16 || fIdx === 17 || fIdx === 19) {
+    const bolt = [
+      [VOLC_X + 18, VOLC_TOP - 8],
+      [VOLC_X + 28, VOLC_TOP - 24],
+      [VOLC_X + 22, VOLC_TOP - 36],
+      [VOLC_X + 38, VOLC_TOP - 54],
+      [VOLC_X + 33, VOLC_TOP - 68],
+      [VOLC_X + 49, VOLC_TOP - 84],
+    ];
+    const col = fIdx === 17 ? 7 : 23;
+    for (let i = 0; i < bolt.length - 1; i++) {
+      line(buf, bolt[i][0], bolt[i][1], bolt[i + 1][0], bolt[i + 1][1], col, 0);
+      if (fIdx === 17) line(buf, bolt[i][0] + 1, bolt[i][1], bolt[i + 1][0] + 1, bolt[i + 1][1], 22, 0);
+    }
+    // Short fork branch
+    line(buf, bolt[2][0], bolt[2][1], bolt[2][0] - 11, bolt[2][1] - 12, 22, 0);
+    line(buf, bolt[3][0], bolt[3][1], bolt[3][0] + 14, bolt[3][1] - 9, 22, 0);
   }
 }
 
@@ -637,19 +659,35 @@ function drawVolcano(buf, f, tNorm) {
     }
   }
 
-  // Periodic eruption burst (lava fountain + molten bombs peaking around frames 12..24)
-  const burstPhase = (tNorm + 0.75) % 1; // 0..1; active during 0..0.38
-  if (burstPhase < 0.38) {
-    const bp = burstPhase / 0.38; // 0..1
+  // Periodic eruption burst (bright lava fountain + arcing falling lava bombs with 4-step glowing trails)
+  const burstPhase = (tNorm + 0.72) % 1; // 0..1; active during 0..0.44
+  if (burstPhase < 0.44) {
+    const bp = burstPhase / 0.44; // 0..1
     const arc = Math.sin(bp * Math.PI); // 0 -> 1 -> 0
-    for (let i = 0; i < 12; i++) {
-      const spread = (rnd(i, 101) - 0.5) * 34;
-      const maxH = 14 + rnd(i, 102) * 30;
-      const bx = VOLC_X + spread * (0.25 + bp * 0.95);
-      const by = VOLC_TOP - 3 - arc * maxH + Math.pow(bp, 2) * 6;
-      const c = bp < 0.45 ? 23 : bp < 0.75 ? 22 : 21;
-      px(buf, bx, by, c);
-      if (arc > 0.45) px(buf, bx - spread * 0.04, by + 1, 20);
+    // Bright fountain core at crater mouth during early surge
+    if (bp < 0.55) {
+      const fh = Math.round(Math.sin((bp / 0.55) * Math.PI) * 14);
+      for (let dy = 0; dy < fh; dy++) {
+        const fw = Math.max(1, Math.round((1 - dy / (fh + 1)) * 6));
+        for (let dx = -fw; dx <= fw; dx++) {
+          px(buf, VOLC_X + dx + Math.round(Math.sin(dy + f) * 1.2), VOLC_TOP - 2 - dy, dy < fh * 0.45 ? 23 : 22);
+        }
+      }
+    }
+    // 16 arcing lava bombs with glowing 4-step trails
+    for (let i = 0; i < 16; i++) {
+      const spread = (rnd(i, 101) - 0.5) * 76;
+      const maxH = 18 + rnd(i, 102) * 44;
+      const trailCols = [23, 22, 21, 20];
+      for (let s = 3; s >= 0; s--) {
+        const tb = clamp(bp - s * 0.032, 0, 1);
+        const tArc = Math.sin(tb * Math.PI);
+        const bx = VOLC_X + spread * (0.18 + tb * 1.05);
+        const by = VOLC_TOP - 3 - tArc * maxH + Math.pow(tb, 2) * 18;
+        const c = s === 0 ? (bp < 0.55 ? 23 : 22) : trailCols[s];
+        px(buf, bx, by, c);
+        if (s === 0 && i % 3 === 0) px(buf, bx + 1, by, 22);
+      }
     }
   }
 
@@ -877,17 +915,31 @@ function drawWater(buf, tNorm) {
         if (sdx < 16 - dy * 0.9) c = 25;
       }
 
-      // Volcano lava reflection on right side of lake (x = 390..595)
-      const lavaShift = Math.sin(tNorm * TAU * 2 - dy * 0.6) * (3 + dy * 0.15);
-      const ldx = Math.abs(x - (515 + lavaShift));
-      const lavaW = 55 + dy * 1.4;
+      // Bolder volcano lava reflection on right side of lake (crater + lava delta reflections)
+      const burstGlow = Math.max(0, Math.sin((tNorm - 0.15) * TAU) - 0.45) * 0.45;
+      const lavaShift = Math.sin(tNorm * TAU * 2 - dy * 0.65) * (3.5 + dy * 0.16);
+      const ldx = Math.abs(x - (512 + lavaShift));
+      const lavaW = 72 + dy * 1.7;
       if (ldx < lavaW) {
-        const lStr = (1 - ldx / lavaW) * (0.75 + 0.25 * pulse);
-        const streak = Math.sin(dy * 1.3 + x * 0.04 + tNorm * TAU * 2);
-        if (lStr > 0.68 && streak > 0.15) c = 22;
-        else if (lStr > 0.45 && streak > -0.1) c = 21;
-        else if (lStr > 0.25 && streak > -0.35) c = 20;
-        else if (lStr > 0.12 && streak > 0.1) c = 19;
+        const lStr = (1 - ldx / lavaW) * (0.82 + 0.22 * pulse + burstGlow);
+        const streak = Math.sin(dy * 1.35 + x * 0.045 + tNorm * TAU * 2);
+        if (lStr > 0.78 && streak > 0.22) c = 23;
+        else if (lStr > 0.56 && streak > 0.02) c = 22;
+        else if (lStr > 0.36 && streak > -0.18) c = 21;
+        else if (lStr > 0.20 && streak > -0.38) c = 20;
+        else if (lStr > 0.10 && streak > 0.05) c = 19;
+      }
+      // Secondary bright shimmer directly under the left & right lava river deltas
+      if (dy < 16) {
+        for (const rx of [VOLC_X - 72, VOLC_X - 102, VOLC_X + 51]) {
+          const rdx = Math.abs(x - (rx + lavaShift * 0.7));
+          const rw = 10 + dy * 0.55;
+          if (rdx < rw && Math.sin(dy * 1.8 - tNorm * TAU * 2) > -0.15) {
+            const rs = 1 - rdx / rw;
+            if (rs > 0.65) c = Math.max(c, 22);
+            else if (rs > 0.3) c = Math.max(c, 21);
+          }
+        }
       }
 
       buf[rowOff + x] = c;
