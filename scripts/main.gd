@@ -22,6 +22,7 @@ const PARCHMENT_TEXT := Color("2a1d14")
 
 var bank := QuestionBank.new()
 var game := GameState.new()
+var ctx := UiContext.new()
 var display_font: Font = null
 var card_font: Font = null
 var team_count: int = 4
@@ -37,6 +38,10 @@ func _ready() -> void:
         display_font = load("res://assets/fonts/Bangers-Regular.ttf")
     if ResourceLoader.exists("res://assets/fonts/Jersey10-Regular.ttf"):
         card_font = load("res://assets/fonts/Jersey10-Regular.ttf")
+    ctx.game = game
+    ctx.bank = bank
+    ctx.display_font = display_font
+    ctx.card_font = card_font
     var bg := ColorRect.new()
     bg.color = BG
     bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -58,6 +63,7 @@ func _load_default_bank() -> void:
     err = bank.load_file("res://data/question_bank.json")
     if err != "":
         _bank_msg = err
+        ctx.bank_msg = err
 
 
 func _box(c: Color, radius: int = 16, border: Color = Color.TRANSPARENT, bw: int = 0) -> StyleBoxFlat:
@@ -158,86 +164,27 @@ func _row(children: Array, gap: int = 16) -> HBoxContainer:
 # ----------------------------------------------------------------- setup
 
 func show_setup() -> void:
-    _clear_screen()
-    var box := VBoxContainer.new()
-    box.alignment = BoxContainer.ALIGNMENT_CENTER
-    box.add_theme_constant_override("separation", 22)
-    _screen.add_child(box)
-
-    box.add_child(_label("DINO DANGER", 120, ACCENT, true))
-    box.add_child(_label("Dino Island review game", 36))
-
-    var count_row := HBoxContainer.new()
-    count_row.alignment = BoxContainer.ALIGNMENT_CENTER
-    count_row.add_theme_constant_override("separation", 16)
-    count_row.add_child(_label("Teams", 34))
-    var spin := SpinBox.new()
-    spin.min_value = 2
-    spin.max_value = 6
-    spin.value = team_count
-    spin.custom_minimum_size = Vector2(140, 52)
-    count_row.add_child(spin)
-    box.add_child(count_row)
-
-    var names_box := HBoxContainer.new()
-    names_box.alignment = BoxContainer.ALIGNMENT_CENTER
-    names_box.add_theme_constant_override("separation", 12)
-    box.add_child(names_box)
-    var rebuild_names := func() -> void:
-        for c in names_box.get_children():
-            c.queue_free()
-        for i in team_count:
-            var le := LineEdit.new()
-            le.text = team_names[i]
-            le.custom_minimum_size = Vector2(230, 56)
-            le.add_theme_font_size_override("font_size", 26)
-            le.text_changed.connect(func(t: String) -> void: team_names[i] = t)
-            names_box.add_child(le)
-    rebuild_names.call()
-    spin.value_changed.connect(func(v: float) -> void:
-        team_count = int(v)
-        rebuild_names.call())
-
-    var bank_label := _label(_bank_text(), 24, TEXT.darkened(0.2))
-    box.add_child(bank_label)
-    var file_dialog := FileDialog.new()
-    file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-    file_dialog.access = FileDialog.ACCESS_FILESYSTEM
-    file_dialog.use_native_dialog = true
-    file_dialog.filters = PackedStringArray(["*.json ; Question bank"])
-    file_dialog.file_selected.connect(func(path: String) -> void:
-        var err := bank.load_file(path)
-        _bank_msg = err
-        bank_label.text = _bank_text()
-        start_btn_refresh.call())
-    _screen.add_child(file_dialog)
-
-    var start := _button("START", ACCENT, DARK, 48, Vector2(340, 90))
-    var load_btn := _button("Load question bank...", TILE, TEXT, 28, Vector2(340, 64), false)
-    load_btn.pressed.connect(func() -> void: file_dialog.popup_centered_ratio(0.6))
-    start.pressed.connect(_start_game)
-    start_btn_refresh = func() -> void: start.disabled = bank.questions.is_empty()
-    start_btn_refresh.call()
-    box.add_child(_row([load_btn]))
-    box.add_child(_row([start]))
+    _close_modal()
+    if _screen != null:
+        _screen.queue_free()
+    var scr := SetupScreen.new()
+    scr.setup(ctx)
+    scr.start_pressed.connect(_on_start_game)
+    _screen = scr
+    add_child(_screen)
 
 
-var start_btn_refresh: Callable = func() -> void: pass
-
-
-func _bank_text() -> String:
-    if _bank_msg != "":
-        return "Question bank problem: %s" % _bank_msg
-    return "Question bank: %s (%d questions)" % [bank.bank_id, bank.questions.size()]
+func _on_start_game(names: Array[String]) -> void:
+    game.setup(names, ctx.letter_count)
+    show_board()
 
 
 func _start_game() -> void:
     var names: Array[String] = []
-    for i in team_count:
-        var n := team_names[i].strip_edges()
+    for i in ctx.team_count:
+        var n := ctx.team_names[i].strip_edges()
         names.append(n if n != "" else "Team %d" % (i + 1))
-    game.setup(names)
-    show_board()
+    _on_start_game(names)
 
 
 # ----------------------------------------------------------------- board
