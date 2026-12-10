@@ -257,7 +257,7 @@ function drawBacking(g, pulse) {
 }
 
 // Draw a word using the chunky bitmap font at 2x art-pixel scale with 3D extrusion, bevel, and dark outline
-function drawWord(g, word, cx, yTop, scaleX, scaleY, ramp, extrudeDepth, crackSeed, pulse) {
+function drawWord(g, word, cx, yTop, scaleX, scaleY, ramp, extrudeDepth, crackSeed, pulse, f = 0, lavaWave = false) {
   const gap = 3;
   const totalW = word.split("").reduce((acc, ch, idx) => acc + GLYPHS[ch][0].length * scaleX + (idx ? gap : 0), 0);
   let curX = Math.round(cx - totalW / 2);
@@ -312,30 +312,35 @@ function drawWord(g, word, cx, yTop, scaleX, scaleY, ramp, extrudeDepth, crackSe
     }
   }
 
-  // 3. Letter face with top-lit bevel + gradient + carved stone texture
+  // 3. Letter face with crisp 1px top-lit bevel + gradient + carved stone / molten magma wave
   const ghPx = 11 * scaleY;
   for (const k of mask) {
     const [x, y] = k.split(",").map(Number);
     const relY = (y - yTop) / ghPx;
-    const topEdge = !mask.has(key(x, y - 1)) || !mask.has(key(x, y - 2));
+    const topEdge = !mask.has(key(x, y - 1));
+    const topInner = !topEdge && !mask.has(key(x, y - 2));
     const leftEdge = !mask.has(key(x - 1, y));
     const botEdge = !mask.has(key(x, y + 1));
     const rightEdge = !mask.has(key(x + 1, y));
 
     let col;
     if (topEdge && !botEdge) col = ramp[0];
-    else if (leftEdge && relY < 0.6) col = ramp[1];
+    else if (topInner && !botEdge) col = ramp[1];
+    else if (leftEdge && relY < 0.65) col = ramp[1];
     else if (botEdge || rightEdge) col = ramp[4];
-    else if (relY < 0.35) col = ramp[1];
-    else if (relY < 0.7) col = ramp[2];
+    else if (relY < 0.32) col = ramp[1];
+    else if (relY < 0.68) col = ramp[2];
     else col = ramp[3];
 
-    // Subtle stone speckling / warm magma pulse
-    if (!topEdge && !botEdge && rnd(x * 7 + crackSeed, y * 11) < 0.08) {
+    // Subtle stone speckling
+    if (!topEdge && !botEdge && rnd(x * 7 + crackSeed, y * 11) < 0.07) {
       col = relY < 0.5 ? ramp[1] : ramp[3];
     }
-    if (pulse > 0 && !topEdge && !botEdge && relY > 0.35 && relY < 0.65 && pulse > 0.55) {
-      col = ramp[1];
+    // Smooth upward-traveling magma glow wave inside "DANGER"
+    if (lavaWave && !topEdge && !botEdge && !rightEdge) {
+      const wave = Math.sin(relY * 5.0 + (f / FRAMES) * TAU + x * 0.08);
+      if (wave > 0.72 && relY > 0.22 && relY < 0.85) col = ramp[1];
+      else if (wave > 0.35 && relY > 0.55 && relY < 0.88) col = ramp[2];
     }
     px(g, x, y, col);
   }
@@ -621,16 +626,16 @@ function drawBone(g, cx, cy) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (out[y][x] !== ".") g[y][x] = out[y][x];
 }
 
-// Periodic rising ember sparks
+// Periodic rising ember sparks (positioned cleanly away from dino face & egg)
 function drawEmbers(g, f) {
   const seeds = [
-    { x0: 32, y0: 68, speed: 1, drift: 4, phase: 0 },
-    { x0: 74, y0: 74, speed: 1, drift: -3, phase: 7 },
-    { x0: 112, y0: 76, speed: 1, drift: 3, phase: 14 },
-    { x0: 152, y0: 72, speed: 1, drift: -4, phase: 21 },
-    { x0: 192, y0: 66, speed: 1, drift: 3, phase: 27 },
-    { x0: 54, y0: 62, speed: 1, drift: 2, phase: 11 },
-    { x0: 170, y0: 64, speed: 1, drift: -2, phase: 19 },
+    { x0: 26, y0: 66, drift: 3, phase: 0 },
+    { x0: 74, y0: 74, drift: -2, phase: 7 },
+    { x0: 112, y0: 76, drift: 3, phase: 14 },
+    { x0: 150, y0: 72, drift: -3, phase: 21 },
+    { x0: 198, y0: 66, drift: 3, phase: 27 },
+    { x0: 92, y0: 62, drift: 2, phase: 11 },
+    { x0: 134, y0: 64, drift: -2, phase: 19 },
   ];
   for (const s of seeds) {
     const t = ((f + s.phase) % FRAMES) / FRAMES; // 0..1
@@ -665,10 +670,10 @@ function renderFrame(f) {
   drawEgg(g, W - 48, 15, f, pulse);
 
   // 4. "DINO" in chunky carved sandstone (top row)
-  drawWord(g, "DINO", W / 2 + 2, 16, 2, 2, ["s0", "s1", "s2", "s3", "s4", "s5"], 3, 17, 0);
+  drawWord(g, "DINO", W / 2 + 2, 16, 2, 2, ["s0", "s1", "s2", "s3", "s4", "s5"], 3, 17, 0, f, false);
 
   // 5. "DANGER" in volcanic magma-carved stone (bottom row)
-  drawWord(g, "DANGER", W / 2, 46, 2, 2, ["f0", "f1", "f2", "f3", "f4", "f5"], 4, 41, pulse);
+  drawWord(g, "DANGER", W / 2, 46, 2, 2, ["f0", "f1", "f2", "f3", "f4", "f5"], 4, 41, pulse, f, true);
 
   // 6. Outer silhouette outline
   const finalG = outline(g, "K");

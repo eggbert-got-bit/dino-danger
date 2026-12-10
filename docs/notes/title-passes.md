@@ -31,3 +31,11 @@
 ## Pass 8 — Plaque Stone Texture, Forked Lava Fissures & 3D Bones
 - **Weakness**: The basalt backing looked flat with sparse dots, the side lava cracks looked like straight bars, and the bones were flat 2-tone rectangles.
 - **Fix**: Added subtle chiseled basalt strata and hairline cracks, forked the glowing lava fissures, and added 3D shading (`w0`/`w1`/`w2`/`w3`) to both corner bones.
+
+## Pass 9 — Lettering Bevels & DANGER Magma Glow Wave
+- **Weakness**: The 2px top bevel washed out the upper edges of "DINO" and "DANGER", and the magma glow pulsed uniformly instead of flowing.
+- **Fix**: Tightened to a crisp 1px specular bevel + 1px inner chamfer for sharper carved sandstone letters, and added a smooth upward-traveling magma glow wave through "DANGER" across the 32-frame loop.
+
+## Pass 10 — Ember Spark Paths, Seamless Loop & Final Layout A Verification
+- **Weakness**: Rising ember sparks at `x0=54` and `x0=170` drifted across the dino's eyelid and the egg crack.
+- **Fix**: Repositioned ember paths to rise cleanly from the lava fissures and letter gaps away from the dino face and egg. Verified `logo.png`, `logo_sheet.png`, `logo_preview.gif` (32-frame seamless loop), plus `title_A.png` (4 teams), `title_A_2teams.png`, and `title_A_6teams.png` (2x3 grid).
