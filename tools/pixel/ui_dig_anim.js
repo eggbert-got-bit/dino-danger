@@ -47,5 +47,5 @@ function gif(out, tiles = 3, S = 5) {
   for (const px of frames) { parts.push(Buffer.from([0x21, 0xF9, 4, 0, 7, 0, 0, 0])); const id = Buffer.alloc(10); id[0] = 0x2C; id.writeUInt16LE(SW, 5); id.writeUInt16LE(SH, 7); parts.push(id, Buffer.from([8]), sub(lzw(px))); }
   parts.push(Buffer.from([0x3B])); fs.writeFileSync(out, Buffer.concat(parts)); console.log("gif", pal.length, "colors");
 }
-module.exports = { frame, FR };
+module.exports = { frame, pngSheet, gif, FR };
 if (require.main === module) { const out = process.argv[2] || "assets/ui/fossil"; fs.mkdirSync(out, { recursive: true }); pngSheet(out + "/dig_sheet.png"); gif(out + "/dig_preview.gif"); console.log("ok"); }
