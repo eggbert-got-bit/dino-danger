@@ -22,15 +22,27 @@ function mask() {
 }
 function footprint(st, seed, glow) {
   const g = slab(st, seed, glow), P = SH[st], M = mask(), has = (x, y) => M.has(x + "," + y), inS = (x, y) => g[y] && g[y][x] && g[y][x] !== K;
-  const ox = 0, oy = 0;
+  const hash = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453; return v - Math.floor(v); };
+  const dist = (x, y, dx, dy) => { for (let i = 1; i <= 3; i++) if (!has(x + dx * i, y + dy * i)) return i; return 9; };
+  // slab cracks (drawn first so the print sits over them)
+  const crack = (x, y, dx, n) => { for (let i = 0; i < n; i++) { if (inS(x, y) && !has(x, y)) { g[y][x] = P[1]; if (inS(x + 1, y + 1) && !has(x + 1, y + 1)) g[y + 1][x + 1] = P[0]; } y += 1; x += (i % 2 ? dx : 0); } };
+  crack(27, 4, -1, 5);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     if (!has(x, y) || !inS(x, y)) continue;
-    const up = !has(x - 1, y - 1) || !has(x, y - 1) || !has(x - 1, y);   // top-left lip: deep shadow inside the pit
-    const up2 = !has(x - 2, y - 2) || !has(x, y - 2) || !has(x - 2, y);
-    g[y][x] = CR.has(x+","+y) ? P[1] : up ? P[1] : P[2];
+    const tl = Math.min(dist(x, y, -1, -1), dist(x, y, -1, 0), dist(x, y, 0, -1)), br = Math.min(dist(x, y, 1, 1), dist(x, y, 1, 0), dist(x, y, 0, 1));
+    const chk = (x + y) % 2 === 0;
+    let c = P[2];
+    if (tl === 1) c = P[1]; else if (tl === 2) c = chk ? P[1] : P[2];
+    else if (br === 1) c = P[3]; else if (br === 2) c = chk ? P[3] : P[2];
+    else { const h = hash(x, y); if (h < .04) c = P[1]; else if (h > .97) c = P[3]; }
+    if (CR.has(x + "," + y)) c = P[1];
+    g[y][x] = c;
   }
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!has(x, y) && inS(x, y) && (has(x - 1, y - 1) || has(x - 1, y) || has(x, y - 1))) g[y][x] = P[0]; // lit rim bottom-right
-    return g;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!has(x, y) && inS(x, y) && (has(x - 1, y - 1) || has(x - 1, y) || has(x, y - 1))) g[y][x] = P[0];      // lit rim bottom-right
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!has(x, y) && inS(x, y) && g[y][x] !== P[0] && (has(x - 2, y - 2) || has(x - 2, y) || has(x, y - 2)) && hash(x, y) > .93) g[y][x] = P[0]; // crumbs thrown out
+  // pebbles / dirt crumbs near the print
+  for (const [x, y] of [[6, 7], [29, 15]]) if (inS(x, y) && !has(x, y) && g[y][x] !== P[0]) { g[y][x] = P[0]; if (inS(x + 1, y + 1) && !has(x + 1, y + 1)) g[y + 1][x + 1] = P[1]; }
+  return g;
 }
 const LETTER_DY = 4.5, LETTER_DX = 0.4; // art px offset of the letter from tile centre: centred on the palm (heel), glyph ink nudged right
 module.exports = { footprint, LETTER_DY, LETTER_DX };
