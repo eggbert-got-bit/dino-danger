@@ -39,7 +39,7 @@ function eggCells(rx, ry, kind, seed) {
     else if (kind === 4) { const row = Math.floor((v + 40) / 3), off = (row % 2) * 2, lu = ((u + 40 + off) % 5 + 5) % 5, lv = ((v + 40) % 3 + 3) % 3; if (((lv === 2 && lu >= 1 && lu <= 3) || (lv === 1 && (lu === 0 || lu === 4))) && tone < 3) c = "t" + (tone + 1); else if (lv === 0 && lu === 2 && tone < 2) c = "t0"; }
     else if (kind === 6) { const b0 = Math.abs(v - ry * .05); if (b0 < 2.2) { c = b0 < 1.1 ? 't1' : 't3'; if (b0 < 1.6) { const g = ((u + 40) % 6 + 6) % 6; if (g < 2) c = ['jr', 'jb', 'jg'][Math.abs(Math.floor((u + 40) / 6)) % 3]; if (g === 0 && b0 < .6) c = 'W'; } } else if (b0 < 3.2 && tone < 3) c = 't0'; }
     else if (kind === 7) { const a = ((u + v) % 6 + 6) % 6, b = ((u - v) % 6 + 6) % 6; if (a === 0 || b === 0) c = tone <= 1 ? 't3' : 't4'; else if (a === 3 && b === 3) c = 't0'; }
-    else if (kind === 8) { const sx0 = u, sy0 = v + ry * .12, rr = Math.hypot(sx0, sy0 * .9), th = Math.atan2(sy0, sx0) + Math.PI / 2, R = rx * .78, lim = R * (.42 + .58 * Math.pow(Math.abs(Math.cos(2.5 * th)), 1.6)); if (rr < lim) c = rr < lim - 1.1 ? (rr < 1.8 ? 'jr' : 't0') : 't3'; }
+    else if (kind === 8) { const dd = Math.abs(u) / (rx * .42) + Math.abs(v + ry * .08) / (ry * .3); if (dd < 1) c = dd > .72 ? 't3' : (u < 0 && v < ry * -.08) ? 'W' : 'jr'; else if (dd < 1.35 && tone < 3) c = 't0'; }
     else if (kind === 9) { const rr = Math.hypot(u, v * .85), th = Math.atan2(v, u); const ph = ((rr * .95 - th * 1.3) % 4 + 4) % 4; if (ph < 1.1 && rr > 2) c = 't3'; else if (ph > 1.1 && ph < 1.8 && rr > 2) c = 't0'; }
     else if (kind === 5) { const w = Math.floor(nx * 3.2 + 8 + ny * ny * 1.4 * Math.sign(nx || 1)), st = ((w % 2) + 2) % 2 === 0; if (st && Math.abs(ny) < .8) c = acc(tone); }
     cells.push([x, y, c]);
@@ -62,7 +62,7 @@ function nestFront(o) {
     for (let y = yy - 4; y <= yy; y++) { const idx = (x * 2 + y * 3 + Math.floor(x / 5) * 4) % 9, c = ['h', 'b2', 'B', 'b2', 'D', 'B', 'h', 'b2', 'B'][idx]; o.px(x, y, y === yy ? 'D' : y === yy - 4 ? (idx % 2 ? 'h' : 'b2') : c); } }
   line(o, 9, 51, 4, 46, 'B'); line(o, 10, 49, 6, 43, 'b2'); line(o, 61, 51, 66, 45, 'B'); line(o, 60, 49, 64, 43, 'b2');
 }
-const LAY = { 1: [[35, 39, 13, 16]], 2: [[25, 41, 11, 14], [45, 41, 11, 14]], 3: [[21, 43, 9, 12], [35, 44, 9, 12], [49, 43, 9, 12]], 4: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [35, 38, 8, 10]], 5: [[19, 47, 8, 10], [35, 45, 10, 13], [51, 47, 8, 10], [26, 36, 7, 9], [44, 36, 7, 9]] };
+const LAY = { 1: [[35, 39, 13, 16]], 2: [[25, 41, 11, 14], [45, 41, 11, 14]], 3: [[21, 43, 9, 12], [35, 44, 9, 12], [49, 43, 9, 12]], 4: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [35, 38, 8, 10]], 5: [[19, 47, 8, 10], [35, 45, 9, 12], [51, 47, 8, 10], [26, 36, 7, 9], [44, 36, 7, 9]] };
 function sparkle(o, x, y, ph, c1, c2) { const t = ph % 14; if (t < 2) return; o.px(x, y, c1); if (t >= 5 && t < 11) { o.px(x + 1, y, c2); o.px(x - 1, y, c2); o.px(x, y + 1, c2); o.px(x, y - 1, c2); } if (t >= 7 && t < 9) { o.px(x + 2, y, c2); o.px(x - 2, y, c2); o.px(x, y + 2, c2); o.px(x, y - 2, c2); } }
 function cloud(o, cx, cy) { const m = new Set(); for (const [dx, dy, r] of [[0, 0, 3], [4, 1, 3], [-4, 1, 2], [8, 2, 2]]) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) m.add((cx + dx + x) + ',' + (cy + dy + y)); for (const q of m) { const [x, y] = q.split(',').map(Number); o.bpx(x, y, y <= cy - 1 ? 'U' : y >= cy + 2 ? 'cg' : 'S'); } }
 function frond(o, x, y, ang, len, sway, c1, c2) { const a0 = ang + sway * .05; for (let d = 0; d <= len; d += .6) { const a = a0 + (d / len) * .5 * (ang < -1.57 ? -1 : 1), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d + d * d * .02; o.bpx(px, py, c1); if (d > 2 && Math.round(d * 1.7) % 2 === 0) { o.bpx(px, py + 1, c2); } } }
@@ -72,9 +72,7 @@ function palm(o, x, yb, h, lean, f, ph) { const sw = Math.sin(f / N * TAU + ph);
 function goldFx(o, f) {
   // glint sweep across the gold (once per loop), twinkling stars on the eggs, treasure on the nest rim, orbiting sparkles
   if (f >= 12 && f <= 26) { const b = (f - 12) / 14 * (W + 40) - 20; for (let y = 20; y < 56; y++) for (let x = 0; x < W; x++) if (Math.abs((x + y * .8) - b) <= 1.4) { const c = o.g[y][x]; if (c === 't1' || c === 't2') o.g[y][x] = 't0'; else if (c === 't0') o.g[y][x] = 'W'; } }
-  [[19, 34, 0], [47, 32, 5], [35, 28, 10], [57, 44, 3], [12, 42, 8]].forEach(([x, y, ph]) => { const t = (f + ph * 3) % 16; if (t < 5) { o.px(x, y, 'W'); if (t >= 1 && t <= 3) { o.px(x + 1, y, 'W'); o.px(x - 1, y, 'W'); o.px(x, y + 1, 'W'); o.px(x, y - 1, 'W'); } if (t === 2) { o.px(x + 2, y, 'Y'); o.px(x - 2, y, 'Y'); o.px(x, y + 2, 'Y'); o.px(x, y - 2, 'Y'); } } });
-  [[11, 53, 'jr'], [60, 53, 'jb'], [23, 57, 'jg'], [47, 57, 'jr'], [35, 58, 'jb']].forEach(([x, y, c], i) => { for (const [dx, dy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) o.px(x + dx, y + dy, 'K'); o.px(x, y, c); o.px(x + 1, y, c); if ((f + i * 5) % 12 < 2) o.px(x, y - 1, 'W'); });
-  for (let k = 0; k < 6; k++) { const a = (f / N + k / 6) * TAU, x = 35 + Math.cos(a) * 30, y = 38 + Math.sin(a) * 15; if (Math.sin(a) < 0 || ['s0', 's1', 's2', 's3', 'gl', '.'].includes((o.g[Math.round(y)] || [])[Math.round(x)])) { o.px(x, y, k % 2 ? 'W' : 'Y'); o.px(x + 1, y, 'Y'); } }
+  [[47, 33, 0], [22, 36, 8]].forEach(([x, y, ph]) => { const t = (f + ph * 3) % 16; if (t < 5) { o.px(x, y, 'W'); if (t >= 1 && t <= 3) { o.px(x + 1, y, 'W'); o.px(x - 1, y, 'W'); o.px(x, y + 1, 'W'); o.px(x, y - 1, 'W'); } if (t === 2) { o.px(x + 2, y, 'Y'); o.px(x - 2, y, 'Y'); o.px(x, y + 2, 'Y'); o.px(x, y - 2, 'Y'); } } });
 }
 function scene(n, f, mode = 'D') {
   const o = mk(), L = LAY[n], bigR = L.length;
@@ -83,7 +81,7 @@ function scene(n, f, mode = 'D') {
   const post = [], order = L.map((e, i) => ({ e, i })).sort((p, q) => p.e[1] - q.e[1] || p.e[0] - q.e[0]), dust = [];
   const turn = L.map((e, i) => i).sort((p, q) => L[p][0] - L[q][0] || L[p][1] - L[q][1]);   // left to right
   order.forEach(({ e: [cx, cy, rx, ry], i }) => {
-    const kind = n === 5 ? [6, 8, 7, 9, 6][i] : KINDS[(i + n * 2) % 6], seed = i * 3 + n;
+    const kind = n === 5 ? [6, 8, 11, 11, 11][i] : KINDS[(i + n * 2) % 6], seed = i * 3 + n;
     if (mode === 'hop') { const ph = f + i * 7, hopT = ph % 32, hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, sh = hopT < 6 ? 0 : Math.round(1.4 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .6)); egg(o, cx, cy - hop, rx, ry, sh, kind, seed); }
     else if (mode === 'D') {   // each egg in turn: shakes (winding up), crouches, jumps, lands with a squash, dust and a sparkle
       const slot = turn.indexOf(i), t = ((f - Math.round(slot * 32 / L.length)) % 32 + 32) % 32, hmax = Math.round(ry * .55); let h = 0, sx = 1, sy = 1, rat = 0;
