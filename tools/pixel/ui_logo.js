@@ -610,4 +610,4 @@ if (require.main === module) {
   console.log("ok", FRAMES, "frames", `${W}x${H}`, "-> " + out);
 }
 
-module.exports = { renderFrame, W, H, FRAMES };
+module.exports = { renderFrame, W, H, FRAMES, PAL };

@@ -1,5 +1,4 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
-
 @font-face {
   font-family: "Jersey10";
   src: url("file:///C:/Users/user/Documents/GameDev/dino-danger-worktrees/adhoc-title/assets/fonts/Jersey10-Regular.ttf") format("truetype");
@@ -35,80 +34,19 @@ html, body {
   width: 100%;
   height: 100%;
 }
-/* Carved sandstone tablet with stone grain + chiseled bevel */
-.slab {
-  position: relative;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
-  border: 5px solid #17120d;
-  box-shadow:
-    inset 5px 5px 0 #ecdcae,
-    inset -5px -5px 0 #8d7440,
-    0 7px 0 #17120d,
-    0 12px 0 rgba(23, 18, 13, 0.48);
-}
-/* Corner stone rivets */
-.rivet {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  background: #8d7440;
-  border: 3px solid #17120d;
-  box-shadow: inset 2px 2px 0 #ecdcae;
-}
-.rivet.tl { top: 10px; left: 10px; }
-.rivet.tr { top: 10px; right: 10px; }
-.rivet.bl { bottom: 10px; left: 10px; }
-.rivet.br { bottom: 10px; right: 10px; }
-
-.well {
-  background: #b89e66;
-  border: 4px solid #6e5a34;
-  box-shadow: inset 4px 4px 0 #8d7440, inset -3px -3px 0 #e6d4a4;
-  padding: 12px;
-}
-
-.team-slot {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
-  border: 4px solid #17120d;
-  box-shadow:
-    inset 4px 4px 0 #ecdcae,
-    inset -4px -4px 0 #8d7440,
-    0 5px 0 #17120d;
-  padding: 6px 10px 9px;
+.layout-a {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-}
-.team-slot .tag {
-  font-size: 22px;
-  letter-spacing: 1.5px;
-  color: #3a2410;
-  line-height: 1;
-  text-shadow: 0 1px 0 #ecdcae;
-  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 40px 22px;
 }
-.pip {
-  width: 14px;
-  height: 14px;
-  border: 3px solid #17120d;
-  display: inline-block;
-}
-.t1 { background: #ef4444 !important; }
-.t2 { background: #3b82f6 !important; }
-.t3 { background: #22c55e !important; }
-.t4 { background: #c084fc !important; }
-.team-input {
-  background: #28180b;
-  border: 4px solid #17120d;
-  box-shadow: inset 3px 3px 0 #160c05, inset -2px -2px 0 #4d3218;
-  color: #fff6dc;
-  font-size: 32px;
-  line-height: 1.1;
-  padding: 6px 12px;
-  letter-spacing: 1px;
-  text-shadow: 2px 2px 0 #17120d;
+.logo-a {
+  width: 630px;
+  height: 236px;
+  margin-bottom: -10px;
+  filter: drop-shadow(0 8px 0 rgba(23, 18, 13, 0.58));
 }
 .subtitle-pill {
   display: inline-block;
@@ -121,40 +59,20 @@ html, body {
   letter-spacing: 2px;
   text-shadow: 3px 3px 0 #17120d;
 }
+.count-bar-a {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
+  border: 4px solid #17120d;
+  box-shadow: inset 4px 4px 0 #ecdcae, inset -4px -4px 0 #8d7440, 0 5px 0 #17120d;
+  padding: 8px 22px;
+}
 .label-stone {
   font-size: 36px;
   color: #2b1a0c;
   letter-spacing: 1.5px;
   text-shadow: 0 2px 0 #ecdcae;
-}
-/* Teams 2..6 stepper */
-.stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.step-btn {
-  width: 54px;
-  height: 54px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23cc8e5e'/%3E%3Crect x='3' y='6' width='3' height='3' fill='%23dca274'/%3E%3Crect x='15' y='15' width='3' height='3' fill='%23b57848'/%3E%3C/svg%3E");
-  border: 4px solid #17120d;
-  box-shadow: inset 4px 4px 0 #e8b890, inset -4px -4px 0 #7a4822, 0 4px 0 #17120d;
-  color: #17120d;
-  font-size: 40px;
-  line-height: 44px;
-  text-align: center;
-}
-.step-val {
-  min-width: 72px;
-  height: 54px;
-  background: #28180b;
-  border: 4px solid #17120d;
-  box-shadow: inset 3px 3px 0 #160c05, inset -2px -2px 0 #4d3218;
-  color: #ffe27a;
-  font-size: 40px;
-  line-height: 46px;
-  text-align: center;
-  text-shadow: 2px 2px 0 #17120d;
 }
 .step-dots {
   display: inline-flex;
@@ -177,7 +95,83 @@ html, body {
   box-shadow: inset 3px 3px 0 #fff9d6, inset -3px -3px 0 #c9921e, 0 4px 0 #17120d;
   transform: translateY(-2px);
 }
-/* Load button (clay slab) */
+.teams-row-a {
+  display: grid;
+  grid-template-columns: repeat(4, 232px);
+  gap: 14px;
+  justify-content: center;
+}
+.team-slot {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
+  border: 4px solid #17120d;
+  box-shadow:
+    inset 4px 4px 0 #ecdcae,
+    inset -4px -4px 0 #8d7440,
+    0 5px 0 #17120d;
+  padding: 6px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.team-slot.compact {
+  padding: 4px 9px 6px;
+  gap: 3px;
+}
+.team-slot .tag {
+  font-size: 22px;
+  letter-spacing: 1.5px;
+  color: #3a2410;
+  line-height: 1;
+  text-shadow: 0 1px 0 #ecdcae;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pip {
+  width: 14px;
+  height: 14px;
+  border: 3px solid #17120d;
+  display: inline-block;
+}
+.t1 { background: #ef4444 !important; }
+.t2 { background: #3b82f6 !important; }
+.t3 { background: #22c55e !important; }
+.t4 { background: #c084fc !important; }
+.t5 { background: #f59e0b !important; }
+.t6 { background: #06b6d4 !important; }
+.team-input {
+  background: #28180b;
+  border: 4px solid #17120d;
+  box-shadow: inset 3px 3px 0 #160c05, inset -2px -2px 0 #4d3218;
+  color: #fff6dc;
+  font-size: 32px;
+  line-height: 1.1;
+  padding: 6px 12px;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #17120d;
+}
+.bottom-stack-a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+.bank-row-a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bank-pill {
+  background: #241911;
+  border: 4px solid #17120d;
+  box-shadow: inset 3px 3px 0 #3f2b1c, 0 4px 0 #17120d;
+  padding: 9px 20px;
+  font-size: 32px;
+  color: #ecdcae;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #17120d;
+}
 .btn-load {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23cc8e5e'/%3E%3Crect x='3' y='6' width='3' height='3' fill='%23dca274'/%3E%3Crect x='15' y='15' width='3' height='3' fill='%23b57848'/%3E%3C/svg%3E");
   border: 4px solid #17120d;
@@ -191,11 +185,10 @@ html, body {
   align-items: center;
   justify-content: center;
 }
-/* Big START button (jungle-lime carved slab with top tooth-lip highlight, >= 320x90) */
 .btn-start {
   position: relative;
-  min-width: 340px;
-  height: 92px;
+  min-width: 360px;
+  height: 90px;
   background: linear-gradient(180deg, #b8f242 0%, #92d824 55%, #78be18 100%);
   border: 5px solid #17120d;
   box-shadow:
@@ -212,57 +205,6 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-}
-.bank-pill {
-  background: #241911;
-  border: 4px solid #17120d;
-  box-shadow: inset 3px 3px 0 #3f2b1c, 0 4px 0 #17120d;
-  padding: 9px 20px;
-  font-size: 32px;
-  color: #ecdcae;
-  letter-spacing: 1px;
-  text-shadow: 2px 2px 0 #17120d;
-}
-
-.layout-a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 6px 40px 22px;
-}
-.logo-a {
-  width: 630px;
-  height: 236px;
-  margin-bottom: -10px;
-  filter: drop-shadow(0 8px 0 rgba(23, 18, 13, 0.58));
-}
-.teams-row-a {
-  display: grid;
-  grid-template-columns: repeat(4, 232px);
-  gap: 14px;
-}
-.count-bar-a {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
-  border: 4px solid #17120d;
-  box-shadow: inset 4px 4px 0 #ecdcae, inset -4px -4px 0 #8d7440, 0 5px 0 #17120d;
-  padding: 8px 22px;
-}
-.bottom-stack-a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-top: 2px;
-}
-.bank-row-a {
-  display: flex;
-  align-items: center;
   gap: 14px;
 }
 </style></head><body>
@@ -293,7 +235,7 @@ html, body {
       <div class="bank-pill">Bank: 40 questions</div>
       <div class="btn-load">LOAD BANK...</div>
     </div>
-    <div class="btn-start" style="min-width:360px;height:90px;"><svg width="32" height="36" viewBox="0 0 8 9" shape-rendering="crispEdges" style="display:block;"><path d="M0 0h2v1h2v1h2v1h2v3H6v1H4v1H2v1H0z" fill="#17120d"/></svg> START</div>
+    <div class="btn-start"><svg width="32" height="36" viewBox="0 0 8 9" shape-rendering="crispEdges" style="display:block;"><path d="M0 0h2v1h2v1h2v1h2v3H6v1H4v1H2v1H0z" fill="#17120d"/></svg> START</div>
   </div>
 </div></div>
 </body></html>

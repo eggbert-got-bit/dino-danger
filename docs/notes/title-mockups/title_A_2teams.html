@@ -1,0 +1,239 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face {
+  font-family: "Jersey10";
+  src: url("file:///C:/Users/user/Documents/GameDev/dino-danger-worktrees/adhoc-title/assets/fonts/Jersey10-Regular.ttf") format("truetype");
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  font-family: "Jersey10", monospace;
+  -webkit-font-smoothing: none;
+  image-rendering: pixelated;
+  color: #fff6dc;
+}
+.screen {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  background: url("file:///C:/Users/user/Documents/GameDev/dino-danger-worktrees/adhoc-title/assets/ui/bg/bg_sheet.png") 0 0 / 61440px 720px no-repeat;
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 20, 28, 0.12) 0%, rgba(16, 20, 28, 0.26) 100%);
+  pointer-events: none;
+}
+.layer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+.layout-a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 40px 22px;
+}
+.logo-a {
+  width: 630px;
+  height: 236px;
+  margin-bottom: -10px;
+  filter: drop-shadow(0 8px 0 rgba(23, 18, 13, 0.58));
+}
+.subtitle-pill {
+  display: inline-block;
+  background: #241911;
+  border: 4px solid #17120d;
+  box-shadow: inset 3px 3px 0 #4a3524, inset -3px -3px 0 #140d08, 0 5px 0 #17120d;
+  padding: 5px 26px;
+  font-size: 36px;
+  color: #ffe27a;
+  letter-spacing: 2px;
+  text-shadow: 3px 3px 0 #17120d;
+}
+.count-bar-a {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
+  border: 4px solid #17120d;
+  box-shadow: inset 4px 4px 0 #ecdcae, inset -4px -4px 0 #8d7440, 0 5px 0 #17120d;
+  padding: 8px 22px;
+}
+.label-stone {
+  font-size: 36px;
+  color: #2b1a0c;
+  letter-spacing: 1.5px;
+  text-shadow: 0 2px 0 #ecdcae;
+}
+.step-dots {
+  display: inline-flex;
+  gap: 8px;
+}
+.step-dot {
+  width: 48px;
+  height: 50px;
+  border: 4px solid #17120d;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23cc8e5e'/%3E%3Crect x='3' y='6' width='3' height='3' fill='%23dca274'/%3E%3Crect x='15' y='15' width='3' height='3' fill='%23b57848'/%3E%3C/svg%3E");
+  color: #2b1a0c;
+  font-size: 34px;
+  line-height: 42px;
+  text-align: center;
+  box-shadow: inset 3px 3px 0 #e8b890, inset -3px -3px 0 #7a4822, 0 4px 0 #17120d;
+}
+.step-dot.active {
+  background: #ffe27a;
+  color: #17120d;
+  box-shadow: inset 3px 3px 0 #fff9d6, inset -3px -3px 0 #c9921e, 0 4px 0 #17120d;
+  transform: translateY(-2px);
+}
+.teams-row-a {
+  display: grid;
+  grid-template-columns: repeat(2, 290px);
+  gap: 14px;
+  justify-content: center;
+}
+.team-slot {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23d6c08a'/%3E%3Crect x='3' y='3' width='3' height='3' fill='%23e6d4a4'/%3E%3Crect x='15' y='6' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='9' y='15' width='3' height='3' fill='%23c0a870'/%3E%3Crect x='18' y='18' width='3' height='3' fill='%23e6d4a4'/%3E%3C/svg%3E");
+  border: 4px solid #17120d;
+  box-shadow:
+    inset 4px 4px 0 #ecdcae,
+    inset -4px -4px 0 #8d7440,
+    0 5px 0 #17120d;
+  padding: 6px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.team-slot.compact {
+  padding: 4px 9px 6px;
+  gap: 3px;
+}
+.team-slot .tag {
+  font-size: 22px;
+  letter-spacing: 1.5px;
+  color: #3a2410;
+  line-height: 1;
+  text-shadow: 0 1px 0 #ecdcae;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pip {
+  width: 14px;
+  height: 14px;
+  border: 3px solid #17120d;
+  display: inline-block;
+}
+.t1 { background: #ef4444 !important; }
+.t2 { background: #3b82f6 !important; }
+.t3 { background: #22c55e !important; }
+.t4 { background: #c084fc !important; }
+.t5 { background: #f59e0b !important; }
+.t6 { background: #06b6d4 !important; }
+.team-input {
+  background: #28180b;
+  border: 4px solid #17120d;
+  box-shadow: inset 3px 3px 0 #160c05, inset -2px -2px 0 #4d3218;
+  color: #fff6dc;
+  font-size: 32px;
+  line-height: 1.1;
+  padding: 6px 12px;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #17120d;
+}
+.bottom-stack-a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+.bank-row-a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.bank-pill {
+  background: #241911;
+  border: 4px solid #17120d;
+  box-shadow: inset 3px 3px 0 #3f2b1c, 0 4px 0 #17120d;
+  padding: 9px 20px;
+  font-size: 32px;
+  color: #ecdcae;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #17120d;
+}
+.btn-load {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Crect width='24' height='24' fill='%23cc8e5e'/%3E%3Crect x='3' y='6' width='3' height='3' fill='%23dca274'/%3E%3Crect x='15' y='15' width='3' height='3' fill='%23b57848'/%3E%3C/svg%3E");
+  border: 4px solid #17120d;
+  box-shadow: inset 4px 4px 0 #e8b890, inset -4px -4px 0 #7a4822, 0 5px 0 #17120d;
+  color: #17120d;
+  font-size: 32px;
+  padding: 10px 24px;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 0 #f2cfa8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-start {
+  position: relative;
+  min-width: 360px;
+  height: 90px;
+  background: linear-gradient(180deg, #b8f242 0%, #92d824 55%, #78be18 100%);
+  border: 5px solid #17120d;
+  box-shadow:
+    inset 0 6px 0 #eaffad,
+    inset 0 -7px 0 #4f850e,
+    inset 5px 0 0 #d0fa70,
+    inset -5px 0 0 #5b9612,
+    0 8px 0 #17120d,
+    0 12px 0 rgba(23, 18, 13, 0.48);
+  color: #17120d;
+  font-size: 60px;
+  letter-spacing: 6px;
+  text-shadow: 0 3px 0 #eaffad;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+</style></head><body>
+<div class="screen"><div class="layer layout-a">
+  <img class="logo-a" src="file:///C:/Users/user/Documents/GameDev/dino-danger-worktrees/adhoc-title/assets/ui/title/logo.png" alt="DINO DANGER">
+  <div class="subtitle-pill">DINO ISLAND REVIEW GAME</div>
+
+  <div class="count-bar-a">
+    <span class="label-stone">TEAMS</span>
+    <div class="step-dots">
+      <div class="step-dot active">2</div>
+      <div class="step-dot">3</div>
+      <div class="step-dot">4</div>
+      <div class="step-dot">5</div>
+      <div class="step-dot">6</div>
+    </div>
+  </div>
+
+  <div class="teams-row-a">
+    <div class="team-slot"><span class="tag"><span class="pip t1"></span>TEAM 1</span><div class="team-input">T-Rex</div></div>
+    <div class="team-slot"><span class="tag"><span class="pip t2"></span>TEAM 2</span><div class="team-input">Raptors</div></div>
+  </div>
+
+  <div class="bottom-stack-a">
+    <div class="bank-row-a">
+      <div class="bank-pill">Bank: 40 questions</div>
+      <div class="btn-load">LOAD BANK...</div>
+    </div>
+    <div class="btn-start"><svg width="32" height="36" viewBox="0 0 8 9" shape-rendering="crispEdges" style="display:block;"><path d="M0 0h2v1h2v1h2v1h2v3H6v1H4v1H2v1H0z" fill="#17120d"/></svg> START</div>
+  </div>
+</div></div>
+</body></html>
