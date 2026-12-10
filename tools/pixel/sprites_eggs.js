@@ -57,8 +57,8 @@ function egg(o, cx, cy, rx, ry, sh, kind, seed, sx = 1, sy = 1, mdx = 0, air = 0
 }
 function nestBack(o) { for (let y = 40; y <= 58; y++) for (let x = 8; x <= 62; x++) { const dx = (x - 35) / 26, dy = (y - 51) / 7.5; if (dx * dx + dy * dy <= 1) o.px(x, y, y < 50 && (x * 3 + y * 5) % 11 === 0 ? 'B' : 'D'); }
   for (let x = 10; x <= 60; x++) { const k = (x - 35) / 25; if (Math.abs(k) > 1) continue; const yy = 51 - 7 * Math.sqrt(1 - k * k); o.px(x, yy, 'h'); o.px(x, yy + 1, (x * 5) % 3 ? 'B' : 'b2'); } }
-function nestFront(o) {
-  for (let x = 9; x <= 61; x++) { const k = (x - 35) / 26; if (Math.abs(k) > 1) continue; const yy = Math.round(51 + 7.5 * Math.sqrt(1 - k * k));
+function nestFront(o, dip = 0) {
+  for (let x = 9; x <= 61; x++) { const k = (x - 35) / 26; if (Math.abs(k) > 1) continue; const yy = Math.round(51 + 7.5 * Math.sqrt(1 - k * k)) + dip;
     for (let y = yy - 4; y <= yy; y++) { const idx = (x * 2 + y * 3 + Math.floor(x / 5) * 4) % 9, c = ['h', 'b2', 'B', 'b2', 'D', 'B', 'h', 'b2', 'B'][idx]; o.px(x, y, y === yy ? 'D' : y === yy - 4 ? (idx % 2 ? 'h' : 'b2') : c); } }
   line(o, 9, 51, 4, 46, 'B'); line(o, 10, 49, 6, 43, 'b2'); line(o, 61, 51, 66, 45, 'B'); line(o, 60, 49, 64, 43, 'b2');
 }
@@ -87,7 +87,8 @@ function scene(n, f, mode = 'D') {
       if (t < 5) rat = t % 2 ? 1 : -1; else if (t === 5) { sy = .92; sx = 1.05; } else if (t <= 11) { h = Math.round(hmax * Math.sin(Math.PI * (t - 5.5) / 6.5)); if (t === 6) { sy = 1.05; sx = .97; } } else if (t === 12 || t === 13) { sy = .9; sx = 1.08; } else if (t === 14) { sy = .96; sx = 1.03; }
       if (t >= 12 && t <= 16) dust.push([cx, cy + ry, rx, t - 12]);
       if (t >= 12 && t <= 15) post.push(() => sparkle(o, cx + Math.round(rx * .6), cy - Math.round(ry * .7), 5 + (t - 12) * 2, 'W', 'Y'));
-      egg(o, cx, cy - h, rx, ry, 0, kind, seed, sx, sy, rat, h); }
+      let bump = 0; L.forEach((e2, j) => { if (j === i) return; const tj = ((f - Math.round(turn.indexOf(j) * 32 / L.length)) % 32 + 32) % 32; if ((tj === 12 || tj === 13) && Math.abs(e2[0] - cx) < 22) bump += Math.sign(cx - e2[0]) * (tj === 12 ? 1 : 0); });
+      egg(o, cx, cy - h, rx, ry, 0, kind, seed, sx, sy, rat + bump, h); }
     else if (mode === 'A') {   // slow breathing: eggs gently stretch and settle, nothing else moves
       const sy = 1 + .05 * Math.sin(f / N * TAU + i * .9), sx = 1 - .02 * Math.sin(f / N * TAU + i * .9); egg(o, cx, cy, rx, ry, 0, kind, seed, Math.round(sx * 100) / 100, Math.round(sy * 100) / 100); }
     else if (mode === 'B') {   // one egg at a time: crouch, jump, land with a squash and a puff of dust
@@ -106,7 +107,8 @@ function scene(n, f, mode = 'D') {
       if (grow > .3) post.push(() => { for (let k = 0; k < 5; k++) { const p = ((f / N) * 2 + k / 5) % 1; o.px(cx + Math.sin(p * TAU + k * 2) * 5, cy - ry * .6 - p * 14, p < .6 ? 'Y' : 'W'); } });
     }
   });
-  nestFront(o);
+  const landed = mode === 'D' && L.some((e2, j) => { const tj = ((f - Math.round(turn.indexOf(j) * 32 / L.length)) % 32 + 32) % 32; return tj === 12 || tj === 13; });
+  nestFront(o, landed ? 1 : 0);
   post.push(() => { for (const [x, y, rx, k] of dust) for (const sd of [-1, 1]) { const px = x + sd * (rx - 2 + k * 2), py = y - 4 - k * .7, r = k < 2 ? 1 : 0; if (k >= 4 && k % 2) continue; disc(o, px, py, r, k < 2 ? 'N' : k < 4 ? 'n' : 'm'); if (k < 3) o.px(px + sd, py + 1, 'n'); } });
   o.outline('K'); post.forEach((fn) => fn());
   if (n === 5) goldFx(o, f);

@@ -4,7 +4,8 @@
 const { helpers: { mk, disc, sparkle, rnd, backdrop, COMMON }, W, H, N } = require('./sprites_eggs.js');
 const TAU = Math.PI * 2;
 const DIM = { 6: { w: 22, h: 12, lid: 5 }, 7: { w: 26, h: 13, lid: 6 }, 8: { w: 30, h: 14, lid: 6 }, 9: { w: 34, h: 14, lid: 7 }, 10: { w: 38, h: 15, lid: 8 } };
-const openAmt = (f) => (f < 5 ? 0 : f < 9 ? (f - 4) / 4 : f < 23 ? 1 : f < 28 ? 1 - (f - 22) / 5 : 0);
+const OPEN = [0, 0, 0, 0, 0, .4, .85, 1.14, 1.06, 1];
+const openAmt = (f) => (f < 10 ? OPEN[f] : f < 23 ? 1 : f < 28 ? 1 - Math.pow((f - 22) / 5, 2) : f === 28 ? .07 : 0);
 function chest(o, f, n, post) {
   const { w, h, lid } = DIM[n], ped = n === 9 ? 3 : n === 10 ? 6 : 0, base = 51 - ped, x0 = 35 - (w >> 1), x1 = x0 + w - 1, yb = base - h + 1;
   const op = openAmt(f), ox = f < 5 ? (f % 2 ? 1 : -1) : 0;
@@ -28,7 +29,7 @@ function chest(o, f, n, post) {
     const ph = [0, 1, 2, 4, 5, 5][n - 5], rw = (w - 4) / 2;
     for (let x = x0 + 2; x <= x1 - 2; x++) { const hh = Math.round(ph * Math.sqrt(Math.max(0, 1 - ((x - 35) / rw) ** 2))); for (let y = yb - hh; y <= yb; y++) { const g = n >= 9 && (x * 7 + y * 3) % 11 === 0 ? ['jr', 'jb', 'jg'][(x + y) % 3] : (x * 3 + y * 5) % 4 < 1 ? 'g0' : (x + y) % 3 === 0 ? 'g2' : 'g1'; px(x, y, n === 6 ? 'g2' : g); } }
     const K = [3, 4, 5, 6, 0][n - 6];
-    for (let k = 0; k < K; k++) { const tt = f - (8 + k * 2); if (tt < 0 || tt >= 10) continue; const x = 35 + (k - (K - 1) / 2) * 4 + Math.sin(k * 2.1) * 2, y = yb - 3 - Math.round(12 * Math.sin(Math.PI * tt / 10)); if (n >= 9 && k % 2) { px(x, y, ['jr', 'jb', 'jg'][k % 3]); px(x + 1, y, ['jr', 'jb', 'jg'][k % 3]); px(x, y + 1, 'K'); px(x + 1, y + 1, 'K'); } else { px(x, y, 'g0'); px(x + 1, y, 'g1'); px(x, y + 1, 'g1'); px(x + 1, y + 1, 'g2'); } }
+    for (let q = 0; q < 2 * K; q++) { const k = q % K, rep2 = q >= K; if (rep2 && k >= Math.ceil(K / 2)) continue; const tt = f - (rep2 ? 15 + k * 2 : 8 + k * 2); if (tt < 0 || tt >= 10) continue; const x = 35 + (k - (K - 1) / 2) * 4 + Math.sin(k * 2.1 + rep2) * 2, y = yb - 3 - Math.round((rep2 ? 8 : 12) * Math.sin(Math.PI * tt / 10)); if (n >= 9 && k % 2) { px(x, y, ['jr', 'jb', 'jg'][k % 3]); px(x + 1, y, ['jr', 'jb', 'jg'][k % 3]); px(x, y + 1, 'K'); px(x + 1, y + 1, 'K'); } else { px(x, y, 'g0'); px(x + 1, y, 'g1'); px(x, y + 1, 'g1'); px(x + 1, y + 1, 'g2'); } }
   }
   // body
   for (let y = yb; y <= base; y++) for (let x = x0; x <= x1; x++) { let c = 'w1'; if (y === yb) c = 'w0'; else if (y === base) c = 'w3'; else if ((y - yb) % 4 === 3) c = 'w2'; if (x === x0) c = 'w0'; else if (x === x1) c = 'w3'; px(x, y, c); }
@@ -52,7 +53,7 @@ function chest(o, f, n, post) {
     }
   });
   // light shaft (drawn on empty cells after the outline) grows with the grandeur
-  if (n >= 8 && op > .5) post.push(() => { const k = Math.min(1, (op - .5) * 2), b0 = (w / 2 - 8) * k * (n === 8 ? .5 : .9); for (let y = 0; y < ltop - 1; y++) { const d = ltop - 1 - y, bw = b0 + d * .22 * k, fade = 1 - d / (ltop + 4); for (let x = Math.round(35 - bw); x <= Math.round(35 + bw); x++) { const inner = Math.abs(x - 35) < bw * .55; if ((x + y) % 2 === 0 && (fade > .55 || (inner && fade > .3 && (x + y) % 4 === 0))) o.bpx(x + ox, y, 'gl'); } } });
+  if (n >= 8 && op > .5) post.push(() => { const k = Math.min(1, (op - .5) * 2), b0 = (w / 2 - 8) * k * (n === 8 ? .5 : .9); for (let y = 0; y < ltop - 1; y++) { const d = ltop - 1 - y, bw = b0 + d * .22 * k, fade = 1 - d / (ltop + 4) + .1 * Math.sin(f / N * TAU * 2); for (let x = Math.round(35 - bw); x <= Math.round(35 + bw); x++) { const inner = Math.abs(x - 35) < bw * .55; if ((x + y) % 2 === 0 && (fade > .55 || (inner && fade > .3 && (x + y) % 4 === 0))) o.bpx(x + ox, y, 'gl'); } } });
   if (op > .6) post.push(() => { for (let k = 0; k < Math.max(1, n - 6); k++) sparkle(o, 35 + Math.round((k - (n - 7) / 2) * 7) + ox, yb - 5 - ((k * 5) % 6), f + k * 4, 'W', 'Y'); });
 }
 function scene(n, f) { const o = mk(), post = []; chest(o, f, n, post); o.outline('K'); post.forEach((fn) => fn()); backdrop(o, f, n - 5); return o.g; }
