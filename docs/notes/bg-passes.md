@@ -40,5 +40,21 @@
 - **Weakness**: Fossils sat cleanly on top of strata with no overlapping dirt/cracks or subtle animated life.
 - **Fix**: Added soil crumbs and hairline geological cracks overlapping fossil edges so they sit embedded in the strata, plus a subtle periodic 48-frame sparkle glint on the T. rex skull brow and ammonite whorl; exported final `bg_sheet.png` and `bg_preview.gif`.
 
+---
+
+# Background v4 Refinement Passes (Volcano & Bones, Passes 11–20)
+
+## Pass 11 — Jagged volcano ridge silhouette, higher rock contrast & ash dusting
+- **Weakness**: Volcano left slope still read smooth and rock facets had low value contrast between lit faces and gullies.
+- **Fix**: Added craggy stepped outcrops to `volcBounds`, deepened shadow gullies (`15`) against moonlit outer ridges (`3`/`24`) and warm central lava-lit crests (`19`), and added cool grey-violet ash dusting (`12`) on upper-slope strata ledges.
+
+## Pass 12 — Secondary flank vents (fumaroles) & bolder base boulders
+- **Weakness**: Volcano flanks lacked secondary geothermal activity and base scree boulders blended into the dark rock.
+- **Fix**: Added 2 pulsing glowing flank fumaroles with rising steam wisps on the left shoulder, and upgraded the waterline talus apron with 42 larger shaded basalt boulders and scree pebbles.
+
+## Pass 13 — Bold flowing lava pulses & delta splashes
+- **Weakness**: Lava river pulses were too fine and uniform to read clearly as flowing magma.
+- **Fix**: Lengthened the river flow wavelength to 24 px with bright white-yellow (`23`) travelling magma slugs and added animated molten splashes popping at the branch junction and waterline deltas.
+
 
 
