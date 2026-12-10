@@ -1,0 +1,31 @@
+{
+  "wave": 1,
+  "base_branch": "main",
+  "regression": { "selftest": true },
+  "tracks": [
+    {
+      "name": "art-rare",
+      "branch": "w1/art-rare",
+      "worktree": "w1-art-rare",
+      "brief": "w1-art-rare.md",
+      "owned": ["tools/pixel/sprites_rare.js", "tools/pixel/rare_*.js", "assets/pixel/rare_*", "docs/notes/art-rare.md"],
+      "tests": []
+    },
+    {
+      "name": "art-change",
+      "branch": "w1/art-change",
+      "worktree": "w1-art-change",
+      "brief": "w1-art-change.md",
+      "owned": ["tools/pixel/sprites_change.js", "tools/pixel/change_*.js", "assets/pixel/change_*", "docs/notes/art-change.md"],
+      "tests": []
+    },
+    {
+      "name": "ui-assets",
+      "branch": "w1/ui-assets",
+      "worktree": "w1-ui-assets",
+      "brief": "w1-ui-assets.md",
+      "owned": ["tools/pixel/ui_*.js", "assets/ui/*", "docs/notes/ui-assets.md"],
+      "tests": []
+    }
+  ]
+}

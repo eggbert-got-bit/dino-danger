@@ -1,0 +1,10 @@
+---
+description: Dino Danger project rules (Godot 4.7, GDScript, procedural pixel art)
+alwaysApply: true
+---
+
+Read `CLAUDE.md` first. If you are a track agent, read `docs/agents/common.md` and your brief, and edit only the files your brief owns.
+
+- GDScript with static typing; UI is built in code, no `.tscn` editing by hand.
+- Pixel art: nearest filter, no antialiasing, procedural generators in `tools/pixel/`.
+- Do not add dependencies or addons. Do not push.
