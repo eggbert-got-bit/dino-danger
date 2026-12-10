@@ -3,7 +3,7 @@
 // Every loop: the chest shakes, the lid swings open, treasure pops out, it glows, then the lid closes.
 const { helpers: { mk, disc, sparkle, rnd, backdrop, COMMON }, W, H, N } = require('./sprites_eggs.js');
 const TAU = Math.PI * 2;
-const DIM = { 6: { w: 24, h: 9, lid: 4 }, 7: { w: 28, h: 10, lid: 4 }, 8: { w: 32, h: 11, lid: 5 }, 9: { w: 38, h: 12, lid: 5 }, 10: { w: 44, h: 13, lid: 6 } };
+const DIM = { 6: { w: 22, h: 12, lid: 5 }, 7: { w: 26, h: 13, lid: 6 }, 8: { w: 30, h: 14, lid: 6 }, 9: { w: 34, h: 14, lid: 7 }, 10: { w: 38, h: 15, lid: 8 } };
 const openAmt = (f) => (f < 5 ? 0 : f < 9 ? (f - 4) / 4 : f < 23 ? 1 : f < 28 ? 1 - (f - 22) / 5 : 0);
 function chest(o, f, n, post) {
   const { w, h, lid } = DIM[n], ped = n === 9 ? 3 : n === 10 ? 6 : 0, base = 51 - ped, x0 = 35 - (w >> 1), x1 = x0 + w - 1, yb = base - h + 1;
@@ -13,7 +13,7 @@ function chest(o, f, n, post) {
   if (n === 9) { for (let y = base + 1; y <= 51; y++) for (let x = x0 - 4; x <= x1 + 4; x++) o.px(x, y, y === base + 1 ? 'st0' : y === 51 ? 'st2' : 'st1'); }
   if (n === 10) { for (let y = 46; y <= 51; y++) { const lo = y >= 49, a = lo ? x0 - 9 : x0 - 4, b = lo ? x1 + 9 : x1 + 4; for (let x = a; x <= b; x++) o.px(x, y, y === 46 || y === 49 ? 'g1' : y === 51 ? 'st2' : (x + y) % 9 === 0 ? 'st2' : 'st1'); } for (let x = x0 - 3; x <= x1 + 3; x++) o.px(x, 47, 'cr'); }
   // lid: closed it lies over the body, open it stands up behind it showing its lining
-  const lh = Math.round(lid + op * 8), ltop = yb - lh, ia = op > 0 ? 2 : 0;
+  const lh = Math.round(lid + op * 7), ltop = yb - lh, ia = op > 0 ? 2 : 0;
   if (op > 0) rect(x0 + 1, yb - 1, x1 - 1, yb, 'in');
   for (let y = ltop; y < yb; y++) for (let x = x0 + ia; x <= x1 - ia; x++) {
     if (op === 0 && y === ltop && (x === x0 || x === x1)) continue;
@@ -29,8 +29,13 @@ function chest(o, f, n, post) {
     for (let x = x0 + 2; x <= x1 - 2; x++) { const hh = Math.round(ph * Math.sqrt(Math.max(0, 1 - ((x - 35) / rw) ** 2))); for (let y = yb - hh; y <= yb; y++) { const g = n >= 9 && (x * 7 + y * 3) % 11 === 0 ? ['jr', 'jb', 'jg'][(x + y) % 3] : (x * 3 + y * 5) % 4 < 1 ? 'g0' : (x + y) % 3 === 0 ? 'g2' : 'g1'; px(x, y, n === 6 ? 'g2' : g); } }
     const K = [3, 4, 5, 6, 6][n - 6];
     for (let k = 0; k < K; k++) { const tt = f - (8 + k * 2); if (tt < 0 || tt >= 10) continue; const x = 35 + (k - (K - 1) / 2) * 4 + Math.sin(k * 2.1) * 2, y = yb - 3 - Math.round(12 * Math.sin(Math.PI * tt / 10)); if (n >= 9 && k % 2) { px(x, y, ['jr', 'jb', 'jg'][k % 3]); px(x + 1, y, ['jr', 'jb', 'jg'][k % 3]); px(x, y + 1, 'K'); px(x + 1, y + 1, 'K'); } else { px(x, y, 'g0'); px(x + 1, y, 'g1'); px(x, y + 1, 'g1'); px(x + 1, y + 1, 'g2'); } }
-    if (n === 10) { const rise = Math.min(1, (f - 8) / 6) * (f > 22 ? Math.max(0, 1 - (f - 22) / 4) : 1), cy = yb - 3 - Math.round(rise * 13) + Math.round(Math.sin(f / N * TAU * 2));
-      if (rise > 0) { rect(30, cy - 3, 41, cy, 'g1'); rect(30, cy - 3, 41, cy - 3, 'g0'); for (const [dx, hh] of [[30, 4], [34, 6], [38, 6], [41, 4]]) { rect(dx, cy - 3 - hh, dx + (dx === 41 ? 0 : 1), cy - 3, 'g1'); px(dx, cy - 4 - hh, 'jr'); } px(35, cy - 1, 'jb'); px(37, cy - 1, 'jg'); px(33, cy - 1, 'jr'); } }
+    if (n === 10) { const rise = Math.min(1, (f - 8) / 6) * (f > 22 ? Math.max(0, 1 - (f - 22) / 4) : 1);
+      if (rise > 0) { const bot = yb - 2 - Math.round(rise * 5) + (rise >= 1 ? Math.round(Math.sin(f / N * TAU * 2)) : 0), cx = 35, hs = [1, 3, 5, 3, 1], cells = new Map(), put = (x, y, c) => cells.set((x + ox) + ',' + y, c);   // crown: band, five peaks with ball tips, gems, own dark edge
+        [-6, -3, 0, 3, 6].forEach((dx, i) => { const hgt = hs[i]; for (let k = 3; k <= 3 + hgt; k++) { const wide = k <= 5; for (let x = cx + dx - (wide ? 1 : 0); x <= cx + dx + (wide ? 1 : 0); x++) put(x, bot - k, x < cx + dx ? 'g0' : 'g1'); } put(cx + dx, bot - 4 - hgt, i === 2 ? 'jr' : 'W'); });
+        for (let x = cx - 7; x <= cx + 7; x++) { put(x, bot - 2, 'g0'); put(x, bot - 1, 'g1'); put(x, bot, 'g2'); }
+        [[-5, 'jb'], [0, 'jr'], [5, 'jg']].forEach(([dx, c]) => { put(cx + dx, bot - 1, c); put(cx + dx + 1, bot - 1, c); });
+        for (const [k] of cells) { const [x, y] = k.split(',').map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!cells.has(X + ',' + Y) && o.g[Y] && o.g[Y][X] !== '.') o.g[Y][X] = 'K'; } }
+        for (const [k, c] of cells) { const [x, y] = k.split(',').map(Number); o.px(x, y, c); } } }
   }
   // body
   for (let y = yb; y <= base; y++) for (let x = x0; x <= x1; x++) { let c = 'w1'; if (y === yb) c = 'w0'; else if (y === base) c = 'w3'; else if ((y - yb) % 4 === 3) c = 'w2'; if (x === x0) c = 'w0'; else if (x === x1) c = 'w3'; px(x, y, c); }
