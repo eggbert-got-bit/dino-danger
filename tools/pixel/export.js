@@ -15,7 +15,7 @@ function png(w, h, rgba) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
-sprites.forEach((fn, i) => {
+sprites.slice(0, lib.exportCount || sprites.length).forEach((fn, i) => {
   const P = PAL[i], sw = W * FRAMES, buf = Buffer.alloc(sw * H * 4);
   for (let f = 0; f < FRAMES; f++) {
     const g = fn(f);
