@@ -17,8 +17,8 @@ const PIXEL_SHEETS := {
     "chest9": "res://assets/pixel/chest_9.png",
     "chest10": "res://assets/pixel/chest_10.png",
 }
-const PIXEL_FRAMES := 32
-const PIXEL_FPS := 8.0
+const PIXEL_FRAMES := 64
+const PIXEL_FPS := 16.0
 
 var kind: String = "egg"
 var color: Color = Color.WHITE

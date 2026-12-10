@@ -335,3 +335,5 @@ const PAL = [
   { bg: '#140f3a', q: '#1d1650', p: '#2a1b6b', K: '#07041a', B: '#5b3a8a', h: '#9a76d0', D: '#2f1d52', F: '#0f0b2a', R: '#c0392b', O: '#ff8a1f', Y: '#ffd23f', W: '#fff4dc', G: '#7d7396', r: '#a24a5a', a: '#4a4066', M: '#e8e4ff', m: '#b5b0dd' },
 ];
 module.exports = { W, H, N, sprites: [sA, sB], PAL, names: ['a_hd', 'b_hd'] };
+
+module.exports.frames = 64;   // sheets are rendered at half-frame steps (16 fps) for smoother motion

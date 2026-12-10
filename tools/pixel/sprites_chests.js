@@ -5,10 +5,10 @@ const { helpers: { mk, disc, sparkle, rnd, backdrop, COMMON }, W, H, N } = requi
 const TAU = Math.PI * 2;
 const DIM = { 6: { w: 22, h: 12, lid: 5 }, 7: { w: 26, h: 13, lid: 6 }, 8: { w: 30, h: 14, lid: 6 }, 9: { w: 34, h: 14, lid: 7 }, 10: { w: 38, h: 15, lid: 8 } };
 const OPEN = [0, 0, 0, 0, 0, .4, .85, 1.14, 1.06, 1];
-const openAmt = (f) => (f < 10 ? OPEN[f] : f < 23 ? 1 : f < 28 ? 1 - Math.pow((f - 22) / 5, 2) : f === 28 ? .07 : 0);
+const openAmt = (f) => { if (f < 9) { const i = Math.floor(f), fr = f - i; return OPEN[i] * (1 - fr) + OPEN[i + 1] * fr; } if (f < 22) return 1; if (f < 27) return Math.max(0, 1 - Math.pow((f - 22) / 5, 2)); if (f < 28) return .07 * (f - 27); if (f < 29) return .07 * (29 - f); return 0; };
 function chest(o, f, n, post) {
   const { w, h, lid } = DIM[n], ped = n === 9 ? 3 : n === 10 ? 6 : 0, base = 51 - ped, x0 = 35 - (w >> 1), x1 = x0 + w - 1, yb = base - h + 1;
-  const op = openAmt(f), ox = f < 5 ? (f % 2 ? 1 : -1) : 0;
+  const op = openAmt(f), ox = f < 5 ? (Math.floor(f * 2) % 2 ? 1 : -1) : 0;
   const px = (x, y, c) => o.px(x + ox, y, c), rect = (a, b, c, d, e) => { for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) px(x, y, e); };
   // dais
   if (n === 9) { for (let y = base + 1; y <= 51; y++) for (let x = x0 - 4; x <= x1 + 4; x++) o.px(x, y, y === base + 1 ? 'st0' : y === 51 ? 'st2' : 'st1'); }
@@ -23,6 +23,7 @@ function chest(o, f, n, post) {
     else c = top || y === ltop + 1 ? 'w0' : y >= yb - 1 ? 'w3' : 'w1';
     px(x, y, c);
   }
+  if (op === 0 && n === 10) { const ly = ltop + 3; for (let x = x0 + 1; x < x1; x++) { px(x, ly, 'gd'); px(x, ly + 1, 'w0'); } for (let x = x0 + 1; x < x1; x++) px(x, yb - 1, 'gd'); }
   if (op === 0) { if (n === 7) for (const bx of [x0 + 3, x1 - 4]) for (let y = ltop + 1; y < yb; y++) { px(bx, y, 'i1'); px(bx + 1, y, 'i2'); } if (n >= 8) { for (let x = x0; x <= x1; x++) px(x, yb - 1, 'g1'); for (const bx of [x0 + 3, x1 - 4]) for (let y = ltop + 1; y < yb; y++) { px(bx, y, 'g1'); px(bx + 1, y, 'g2'); } } }
   // treasure
   if (op > .4) {
@@ -33,10 +34,12 @@ function chest(o, f, n, post) {
   }
   // body
   for (let y = yb; y <= base; y++) for (let x = x0; x <= x1; x++) { let c = 'w1'; if (y === yb) c = 'w0'; else if (y === base) c = 'w3'; else if ((y - yb) % 4 === 3) c = 'w2'; if (x === x0) c = 'w0'; else if (x === x1) c = 'w3'; px(x, y, c); }
+  if (n === 10) { for (let y = yb + 3; y < base - 1; y += 4) for (let x = x0 + 1; x < x1; x++) { px(x, y, 'gd'); px(x, y + 1, 'w0'); } for (let x = x0; x <= x1; x++) px(x, base, 'gd'); for (let y = yb; y <= base; y++) { px(x0, y, 'gd'); px(x1, y, 'gd'); } }
   const bandC = n === 7 ? ['i1', 'i2', 'i0'] : n === 10 ? ['g2', 'g3', 'g0'] : n >= 8 ? ['g1', 'g2', 'g0'] : null;
   if (bandC) for (const bx of [x0 + 3, x1 - 4]) { for (let y = yb; y <= base; y++) { px(bx, y, bandC[0]); px(bx + 1, y, bandC[1]); } px(bx, yb + 1, bandC[2]); px(bx, base - 1, bandC[2]); }
   if (n >= 8) { for (let x = x0; x <= x1; x++) px(x, yb, 'g1'); px(x0, base, 'g2'); px(x1, base, 'g2'); }
-  if (n >= 9) { for (let y = yb; y <= base; y++) { px(x0, y, 'g1'); px(x1, y, 'g2'); } }
+  if (n === 9) { for (let y = yb; y <= base; y++) { px(x0, y, 'g1'); px(x1, y, 'g2'); } }
+  if (n === 10) { for (const bx of [x0 + 3, x1 - 4]) for (let y = yb; y <= base; y++) { px(bx - 1, y, 'gd'); px(bx + 2, y, 'gd'); } for (const [cx2, cy2] of [[x0 + 1, yb + 1], [x1 - 1, yb + 1], [x0 + 1, base - 2], [x1 - 1, base - 2]]) { px(cx2, cy2, 'W'); px(cx2, cy2 + 1, 'gd'); } }
   if (n === 10) { for (let x = x0 + 8; x <= x1 - 8; x += 6) { if (Math.abs(x - 35) < 3) continue; px(x, yb + 4, ['jr', 'jb', 'jg'][((x - x0) / 6 | 0) % 3]); px(x + 1, yb + 4, ['jr', 'jb', 'jg'][((x - x0) / 6 | 0) % 3]); px(x, yb + 3, 'W'); } for (let x = x0 + 1; x < x1; x++) px(x, base - 2, 'g2'); }
   const lw = n === 10 ? 4 : 2; rect(35 - lw, yb + 1, 35 + lw, yb + 4, n === 6 ? 'i1' : 'g1'); rect(35 - lw, yb + 1, 35 + lw, yb + 1, n === 6 ? 'i0' : 'g0'); px(35, yb + 2, 'K'); px(35, yb + 3, 'K'); if (n >= 9) px(35, yb + 1, 'jr');
   // +10: a gold coin fountain. Coins burst out of the open chest, tumble through the air and spill onto the dais, then vanish as the lid closes.
@@ -49,7 +52,7 @@ function chest(o, f, n, post) {
       let tL = 0; for (let q = 3; q < 30; q++) { if (y0c + vy * q + .5 * g * q * q >= land) { tL = q; break; } }
       const col = k % 3 === 0 ? 'g0' : 'g1';
       if (tL && tt >= tL) { if (Math.abs(x0c + vx * tL - 35) > 21) coin(Math.round(x0c + vx * tL), land - (k % 2), 0, col); }   // landed coins rest on the dais
-      else if (!(off < 18 && yf > yb - 2 && tt > 3)) coin(Math.round(xf), Math.round(yf), tt % 3, col);
+      else if (!(off < 18 && yf > yb - 2 && tt > 3)) coin(Math.round(xf), Math.round(yf), Math.floor(tt * 2) % 3, col);
     }
   });
   // light shaft (drawn on empty cells after the outline) grows with the grandeur
@@ -61,7 +64,7 @@ const SKY = [
   ['#8fe3c8', '#b0efd8', '#d0f7ea', '#e8fcf5'], ['#8fc4ff', '#b0d6ff', '#d0e6ff', '#e8f2ff'], ['#c4a8ff', '#d6c2ff', '#e6dbff', '#f4eeff'], ['#ff9a70', '#ffb890', '#ffd2b0', '#ffe8d4'], ['#5a3fa8', '#8a5ac8', '#c27ad8', '#f0b0d8']];
 const WOOD = [['#d49a58', '#a8683a', '#7a4626', '#47281a'], ['#9c7048', '#74502e', '#523720', '#2f1e12'], ['#e0a860', '#b87238', '#86502a', '#4c2c1a'], ['#e0606e', '#b83448', '#842438', '#4c1424'], ['#fff2a0', '#ffd23a', '#e59a14', '#a8600e']];
 const IN2 = ['#3a1c10', '#3a1c10', '#4a2418', '#5a1830', '#7a1c3c'];
-const EXTRA = { i0: '#d0d8e4', i1: '#98a4b8', i2: '#5e6a82', i3: '#2e364c', g0: '#fff2a0', g1: '#ffd23a', g2: '#e59a14', g3: '#a8600e', st0: '#c8c2b8', st1: '#9a948a', st2: '#6a655d', cr: '#c8283e', in: '#2a1608', gl2: '#ffe08a', jr: '#e8284e', jb: '#3a8cf0', jg: '#2fd080' };
+const EXTRA = { gd: '#6a3c06', i0: '#d0d8e4', i1: '#98a4b8', i2: '#5e6a82', i3: '#2e364c', g0: '#fff2a0', g1: '#ffd23a', g2: '#e59a14', g3: '#a8600e', st0: '#c8c2b8', st1: '#9a948a', st2: '#6a655d', cr: '#c8283e', in: '#2a1608', gl2: '#ffe08a', jr: '#e8284e', jb: '#3a8cf0', jg: '#2fd080' };
 const PAL = [], sprites = [], names = [];
 for (let n = 6; n <= 10; n++) { const i = n - 6, sk = SKY[i], w = WOOD[i]; PAL.push({ ...COMMON, ...EXTRA, bg: sk[0], s0: sk[0], s1: sk[1], s2: sk[2], s3: sk[3], gl: n === 10 ? '#f7d27a' : '#fff1b0', w0: w[0], w1: w[1], w2: w[2], w3: w[3], in2: IN2[i] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
-module.exports = { W, H, N, sprites, PAL, names, prefix: 'chest_' };
+module.exports = { W, H, N, sprites, PAL, names, prefix: 'chest_', frames: 64 };

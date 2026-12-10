@@ -82,12 +82,17 @@ function scene(n, f, mode = 'D') {
   order.forEach(({ e: [cx, cy, rx, ry], i }) => {
     const kind = n === 5 && i === 4 ? 8 : KINDS[(i + n * 2) % 6], seed = i * 3 + n;
     if (mode === 'hop') { const ph = f + i * 7, hopT = ph % 32, hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, sh = hopT < 6 ? 0 : Math.round(1.4 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .6)); egg(o, cx, cy - hop, rx, ry, sh, kind, seed); }
-    else if (mode === 'D') {   // each egg in turn: shakes (winding up), crouches, jumps, lands with a squash, dust and a sparkle
-      const slot = turn.indexOf(i), t = ((f - Math.round(slot * 32 / L.length)) % 32 + 32) % 32, hmax = Math.round(ry * .55); let h = 0, sx = 1, sy = 1, rat = 0;
-      if (t < 5) rat = t % 2 ? 1 : -1; else if (t === 5) { sy = .92; sx = 1.05; } else if (t <= 11) { h = Math.round(hmax * Math.sin(Math.PI * (t - 5.5) / 6.5)); if (t === 6) { sy = 1.05; sx = .97; } } else if (t === 12 || t === 13) { sy = .9; sx = 1.08; } else if (t === 14) { sy = .96; sx = 1.03; }
-      if (t >= 12 && t <= 16) dust.push([cx, cy + ry, rx, t - 12]);
-      if (t >= 12 && t <= 15) post.push(() => sparkle(o, cx + Math.round(rx * .6), cy - Math.round(ry * .7), 5 + (t - 12) * 2, 'W', 'Y'));
-      let bump = 0; L.forEach((e2, j) => { if (j === i) return; const tj = ((f - Math.round(turn.indexOf(j) * 32 / L.length)) % 32 + 32) % 32; if ((tj === 12 || tj === 13) && Math.abs(e2[0] - cx) < 22) bump += Math.sign(cx - e2[0]) * (tj === 12 ? 1 : 0); });
+    else if (mode === 'D') {   // each egg in turn: shakes (winding up), crouches, jumps, lands with a squash, dust and a sparkle. t is continuous (half-frames allowed).
+      const slot = turn.indexOf(i), t = (((f - slot * 32 / L.length) % 32) + 32) % 32, hmax = Math.round(ry * .55); let h = 0, sx = 1, sy = 1, rat = 0;
+      if (t < 5) rat = Math.floor(t * 2) % 2 ? 1 : -1;
+      else if (t < 6) { sy = 1 - .08 * (t - 5); sx = 1 + .05 * (t - 5); }
+      else if (t < 12) { h = Math.round(hmax * Math.sin(Math.PI * (t - 5.5) / 6.5)); if (t < 7) { sy = 1.05; sx = .97; } }
+      else if (t < 14) { sy = .9 + .03 * (t - 12); sx = 1.08 - .025 * (t - 12); }
+      else if (t < 15) { sy = .96 + .04 * (t - 14); sx = 1.03 - .03 * (t - 14); }
+      sy = Math.round(sy * 100) / 100; sx = Math.round(sx * 100) / 100;
+      if (t >= 12 && t < 17) dust.push([cx, cy + ry, rx, t - 12]);
+      if (t >= 12 && t < 16) post.push(() => sparkle(o, cx + Math.round(rx * .6), cy - Math.round(ry * .7), 5 + (t - 12) * 2, 'W', 'Y'));
+      let bump = 0; L.forEach((e2, j) => { if (j === i) return; const tj = (((f - turn.indexOf(j) * 32 / L.length) % 32) + 32) % 32; if (tj >= 12 && tj < 13 && Math.abs(e2[0] - cx) < 22) bump += Math.sign(cx - e2[0]); });
       egg(o, cx, cy - h, rx, ry, 0, kind, seed, sx, sy, rat + bump, h); }
     else if (mode === 'A') {   // slow breathing: eggs gently stretch and settle, nothing else moves
       const sy = 1 + .05 * Math.sin(f / N * TAU + i * .9), sx = 1 - .02 * Math.sin(f / N * TAU + i * .9); egg(o, cx, cy, rx, ry, 0, kind, seed, Math.round(sx * 100) / 100, Math.round(sy * 100) / 100); }
@@ -107,9 +112,9 @@ function scene(n, f, mode = 'D') {
       if (grow > .3) post.push(() => { for (let k = 0; k < 5; k++) { const p = ((f / N) * 2 + k / 5) % 1; o.px(cx + Math.sin(p * TAU + k * 2) * 5, cy - ry * .6 - p * 14, p < .6 ? 'Y' : 'W'); } });
     }
   });
-  const landed = mode === 'D' && L.some((e2, j) => { const tj = ((f - Math.round(turn.indexOf(j) * 32 / L.length)) % 32 + 32) % 32; return tj === 12 || tj === 13; });
+  const landed = mode === 'D' && L.some((e2, j) => { const tj = (((f - turn.indexOf(j) * 32 / L.length) % 32) + 32) % 32; return tj >= 12 && tj < 14; });
   nestFront(o, landed ? 1 : 0);
-  post.push(() => { for (const [x, y, rx, k] of dust) for (const sd of [-1, 1]) { const px = x + sd * (rx - 2 + k * 2), py = y - 4 - k * .7, r = k < 2 ? 1 : 0; if (k >= 4 && k % 2) continue; disc(o, px, py, r, k < 2 ? 'N' : k < 4 ? 'n' : 'm'); if (k < 3) o.px(px + sd, py + 1, 'n'); } });
+  post.push(() => { for (const [x, y, rx, k] of dust) for (const sd of [-1, 1]) { const px = x + sd * (rx - 2 + k * 2), py = y - 4 - k * .7, r = k < 2 ? 1 : 0; if (k >= 4 && Math.floor(k) % 2) continue; disc(o, px, py, r, k < 2 ? 'N' : k < 4 ? 'n' : 'm'); if (k < 3) o.px(px + sd, py + 1, 'n'); } });
   o.outline('K'); post.forEach((fn) => fn());
   if (n === 5) goldFx(o, f);
   backdrop(o, f, n);
@@ -153,4 +158,4 @@ const mix = (a, b) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i,
 const PAL = [], sprites = [], names = [];
 for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], xm: mix(T.x[0], T.x[1]), D2: '#2e1a0e', x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: n === 5 ? '#f7d27a' : T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
 for (const m of ['A', 'B', 'C']) for (let n = 1; n <= 5; n++) { PAL.push(PAL[n - 1]); sprites.push((f = 0) => scene(n, f, m)); names.push(m + n); }
-module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_', exportCount: 5, helpers: { mk, disc, sparkle, rnd, backdrop, COMMON, line } };
+module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_', exportCount: 5, frames: 64, helpers: { mk, disc, sparkle, rnd, backdrop, COMMON, line } };

@@ -133,3 +133,5 @@ function storm(f = 0) {
 }
 module.exports.sprites[0] = storm;
 module.exports.PAL[0] = { ...FIRE, bg: '#1d0f26', g0: '#1d0f26', g1: '#3b1a3c', g2: '#6a2a45', g3: '#a8424a', g4: '#d9684a', g5: '#f09a58', c1: '#2e1633', c2: '#3b1c40', c3: '#4e2548', c4: '#7a3a5e', d3: '#4a2a52', d0: '#150a1c', d1: '#22112b', d2: '#2e1638', w: '#ff6a2a', wo: '#c2402a', E: '#2a0e1a', F: '#120610', a: '#8a4a5a' };
+
+module.exports.frames = 64;
