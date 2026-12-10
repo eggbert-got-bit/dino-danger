@@ -42,8 +42,9 @@ function eggCells(rx, ry, kind, seed) {
   return (EGGCACHE[key] = cells);
 }
 // stamp the cached egg with an integer row-shear; draws a contact shadow on the nest and a dark edge only where it overlaps something
-function egg(o, cx, cy, rx, ry, sh, kind, seed, sx = 1, sy = 1, mdx = 0) {
-  for (let y = cy + ry - 3; y <= cy + ry + 2; y++) for (let x = cx - rx; x <= cx + rx + 3; x++) { const dx = (x - cx - 2) / (rx * 1.05), dy = (y - cy - ry + 1) / 3.2; if (dx * dx + dy * dy <= 1 && "DBhb2".split(" ").length && ['D', 'B', 'h', 'b2'].includes(o.g[y] && o.g[y][x])) o.px(x, y, 'D2'); }
+function egg(o, cx, cy, rx, ry, sh, kind, seed, sx = 1, sy = 1, mdx = 0, air = 0) {
+  const gy = cy + air, shr = Math.max(.55, 1 - air * .06);
+  for (let y = gy + ry - 3; y <= gy + ry + 2; y++) for (let x = cx - rx; x <= cx + rx + 3; x++) { const dx = (x - cx - 2) / (rx * 1.05 * shr), dy = (y - gy - ry + 1) / (3.2 * shr); if (dx * dx + dy * dy <= 1 && "DBhb2".split(" ").length && ['D', 'B', 'h', 'b2'].includes(o.g[y] && o.g[y][x])) o.px(x, y, 'D2'); }
   const cells = eggCells(rx, ry, kind, seed), mask = new Set();
   if (sx === 1 && sy === 1) { for (const [x, y, c] of cells) { const dx = Math.round(sh * Math.max(0, -y / ry)) + mdx; o.px(cx + x + dx, cy + y, c); mask.add((cx + x + dx) + "," + (cy + y)); } }
   else { const mp = new Map(cells.map(([x, y, c]) => [x + "," + y, c])), cy2 = Math.round(cy + (ry + .5) * (1 - sy)); for (let y = Math.floor(-(ry + 3) * sy); y <= Math.ceil((ry + 3) * sy); y++) for (let x = Math.floor(-(rx + 4) * sx); x <= Math.ceil((rx + 4) * sx); x++) { const c = mp.get(Math.round(x / sx) + "," + Math.round(y / sy)); if (!c) continue; o.px(cx + x + mdx, cy2 + y, c); mask.add((cx + x + mdx) + "," + (cy2 + y)); } }
@@ -72,11 +73,12 @@ function scene(n, f, mode = 'D') {
   order.forEach(({ e: [cx, cy, rx, ry], i }) => {
     const kind = KINDS[(i + n * 2) % 6], seed = i * 3 + n;
     if (mode === 'hop') { const ph = f + i * 7, hopT = ph % 32, hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, sh = hopT < 6 ? 0 : Math.round(1.4 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .6)); egg(o, cx, cy - hop, rx, ry, sh, kind, seed); }
-    else if (mode === 'D') {   // each egg in turn: shakes (winding up), crouches, jumps, lands with a squash and dust
-      const slot = turn.indexOf(i), t = ((f - Math.round(slot * 32 / L.length)) % 32 + 32) % 32; let h = 0, sx = 1, sy = 1, rat = 0;
-      if (t < 5) rat = t % 2 ? 1 : -1; else if (t === 5) { sy = .92; sx = 1.05; } else if (t <= 9) h = Math.round(6 * Math.sin(Math.PI * (t - 5.5) / 4.5)); else if (t === 10 || t === 11) { sy = .9; sx = 1.08; } else if (t === 12) { sy = .96; sx = 1.03; }
-      if (t >= 10 && t <= 13) dust.push([cx, cy + ry, rx, t - 10]);
-      egg(o, cx, cy - h, rx, ry, 0, kind, seed, sx, sy, rat); }
+    else if (mode === 'D') {   // each egg in turn: shakes (winding up), crouches, jumps, lands with a squash, dust and a sparkle
+      const slot = turn.indexOf(i), t = ((f - Math.round(slot * 32 / L.length)) % 32 + 32) % 32, hmax = Math.round(ry * .55); let h = 0, sx = 1, sy = 1, rat = 0;
+      if (t < 5) rat = t % 2 ? 1 : -1; else if (t === 5) { sy = .92; sx = 1.05; } else if (t <= 11) { h = Math.round(hmax * Math.sin(Math.PI * (t - 5.5) / 6.5)); if (t === 6) { sy = 1.05; sx = .97; } } else if (t === 12 || t === 13) { sy = .9; sx = 1.08; } else if (t === 14) { sy = .96; sx = 1.03; }
+      if (t >= 12 && t <= 16) dust.push([cx, cy + ry, rx, t - 12]);
+      if (t >= 12 && t <= 15) post.push(() => sparkle(o, cx + Math.round(rx * .6), cy - Math.round(ry * .7), 5 + (t - 12) * 2, 'W', 'Y'));
+      egg(o, cx, cy - h, rx, ry, 0, kind, seed, sx, sy, rat, h); }
     else if (mode === 'A') {   // slow breathing: eggs gently stretch and settle, nothing else moves
       const sy = 1 + .05 * Math.sin(f / N * TAU + i * .9), sx = 1 - .02 * Math.sin(f / N * TAU + i * .9); egg(o, cx, cy, rx, ry, 0, kind, seed, Math.round(sx * 100) / 100, Math.round(sy * 100) / 100); }
     else if (mode === 'B') {   // one egg at a time: crouch, jump, land with a squash and a puff of dust
@@ -96,7 +98,7 @@ function scene(n, f, mode = 'D') {
     }
   });
   nestFront(o);
-  post.push(() => { for (const [x, y, rx, k] of dust) { const r = 2 + k * 2; for (const sd of [-1, 1]) { o.px(x + sd * (rx + r - 2), y - 2 - k, 'sm2'); o.px(x + sd * (rx + r - 1), y - 1 - k, 'sm2'); if (k < 3) o.px(x + sd * (rx + r - 3), y - 1, 'U'); } } });
+  post.push(() => { for (const [x, y, rx, k] of dust) for (const sd of [-1, 1]) { const px = x + sd * (rx - 2 + k * 2), py = y - 4 - k * .7, r = k < 2 ? 1 : 0; if (k >= 4 && k % 2) continue; disc(o, px, py, r, k < 2 ? 'N' : k < 4 ? 'n' : 'm'); if (k < 3) o.px(px + sd, py + 1, 'n'); } });
   o.outline('K'); post.forEach((fn) => fn());
   // ---- background layer (empty cells only)
   if (n === 5) { const pr = 15 + Math.round(1.5 * Math.sin(f / N * TAU * 2)); for (let y = 0; y < 56; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - 35, (y - 40) * 1.05); if (d < pr && d > pr - 8 && (x + y) % 2 === 0) o.bpx(x, y, 'gl'); else if (d < pr - 8 && (x + y) % 4 === 0) o.bpx(x, y, 'gl'); } }
@@ -128,11 +130,11 @@ const TIERS = [
   { t: ['#e0f4ff', '#9fd4ff', '#5aa0f0', '#3469c8', '#223f8a'], x: ['#ffe27a', '#d9a020'], sky: ['#a4e8d8', '#c0f0e4', '#d8f8f0', '#ecfffa'] },
   { t: ['#f0defb', '#d0a6f5', '#a070e0', '#6e44b0', '#3f2670'], x: ['#8ff0c8', '#40b08a'], sky: ['#cdb8ff', '#dccdff', '#eadfff', '#f6f0ff'] },
   { t: ['#fff0d0', '#ffc680', '#ff9440', '#d95f20', '#8a3414'], x: ['#8fe0ff', '#3a90c8'], sky: ['#ffc08a', '#ffd3aa', '#ffe4c8', '#fff2e4'] },
-  { t: ['#fff6b0', '#ffd84a', '#f0a81c', '#c27412', '#7a4510'], x: ['#fff2c0', '#d9962a'], sky: ['#ffe27a', '#ffeb9c', '#fff3bd', '#fffbe0'] },
+  { t: ['#fff6b0', '#ffd84a', '#f0a81c', '#c27412', '#7a4510'], x: ['#fff2c0', '#d9962a'], sky: ['#5f4bb0', '#8a64cc', '#c07ed8', '#f0b0d8'] },
 ];
-const COMMON = { O: '#ff9a2a', K: '#2b1a10', W: '#fffbe8', Y: '#ffd23f', h: '#d9a95f', b2: '#b5803f', B: '#8a5a2e', D: '#4a2e1a', T: '#4caf50', t: '#2e7d32', l: '#9be37d', U: '#f6f2f6', S: '#e0d8e0', cg: '#c4bccc', pT: '#2f8a3c', pt: '#1f6a30', pD: '#5a3a1c', m0: '#8fb4d8', m1: '#4a74a4', m2: '#6a92bf', sm: '#9a9098', sm2: '#c4bccc', sun: '#ffe27a', sun2: '#fff6c0' };
+const COMMON = { N: '#ecdcb4', n: '#cdb284', m: '#a08660', O: '#ff9a2a', K: '#2b1a10', W: '#fffbe8', Y: '#ffd23f', h: '#d9a95f', b2: '#b5803f', B: '#8a5a2e', D: '#4a2e1a', T: '#4caf50', t: '#2e7d32', l: '#9be37d', U: '#f6f2f6', S: '#e0d8e0', cg: '#c4bccc', pT: '#2f8a3c', pt: '#1f6a30', pD: '#5a3a1c', m0: '#8fb4d8', m1: '#4a74a4', m2: '#6a92bf', sm: '#9a9098', sm2: '#c4bccc', sun: '#ffe27a', sun2: '#fff6c0' };
 const mix = (a, b) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 const PAL = [], sprites = [], names = [];
-for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], xm: mix(T.x[0], T.x[1]), D2: '#2e1a0e', x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
+for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], xm: mix(T.x[0], T.x[1]), D2: '#2e1a0e', x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: n === 5 ? '#f7d27a' : T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
 for (const m of ['A', 'B', 'C']) for (let n = 1; n <= 5; n++) { PAL.push(PAL[n - 1]); sprites.push((f = 0) => scene(n, f, m)); names.push(m + n); }
 module.exports = { W, H, N, sprites, PAL, names, prefix: 'egg_', exportCount: 5 };
