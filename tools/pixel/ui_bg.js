@@ -1568,9 +1568,9 @@ const staticGround = (() => {
     }
   }
 
-  // FOSSIL 7 (Left-upper): Bold 3-Toed Dino Footprint impression at (162, 294)
+  // FOSSIL 7 (Left-upper): Bold 3-Toed Dino Footprint impression at (174, 293) — clear of ribcage
   {
-    const cx = 162, cy = 295;
+    const cx = 174, cy = 293;
     const fp = new Set();
     // 3 thick tapered toes with pointed claw tips + broad heel pad
     const toes = [
@@ -1692,17 +1692,21 @@ const staticGround = (() => {
     addDisc(m, 505, 348, 2.9); addDisc(m, 506, 354, 2.6);
     renderFossil(m, new Set(), TONE_AGED);
   }
-  // Deep 4 (Right-mid bottom): Fossilized ribbed scallop/bivalve shell at (540, 351)
+  // Deep 4 (Right-mid bottom): Fossilized ribbed scallop/bivalve shell at (540, 353)
   {
     const cx = 540, cy = 353;
     const m = new Set(), grooves = new Set();
-    for (let a = -2.45; a <= -0.69; a += 0.04) {
+    for (let a = -2.42; a <= -0.72; a += 0.04) {
       for (let r = 0; r <= 9.5; r += 0.7) {
         m.add(`${Math.round(cx + Math.cos(a) * r)},${Math.round(cy + Math.sin(a) * r)}`);
       }
     }
-    for (const a of [-2.15, -1.85, -1.57, -1.29, -0.99]) {
-      for (let r = 2; r <= 8.5; r += 0.8) {
+    // Small hinge ears at base of scallop
+    addDisc(m, cx - 3, cy, 1.3);
+    addDisc(m, cx + 3, cy, 1.3);
+    // Radial fan ribs starting outside the umbo so the center doesn't turn into a dark blob
+    for (const a of [-2.12, -1.84, -1.57, -1.30, -1.02]) {
+      for (let r = 3.6; r <= 8.6; r += 0.8) {
         grooves.add(`${Math.round(cx + Math.cos(a) * r)},${Math.round(cy + Math.sin(a) * r)}`);
       }
     }

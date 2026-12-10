@@ -120,5 +120,13 @@
 - **Weakness**: The large ammonite's outer chamber mouth was a blank ivory blob, and the femur shaft lacked cylindrical shading.
 - **Fix**: Extended the ammonite's curved radial ribs through `a <= 18.2` with `37`/`7` trough-and-ridge contrast, and added upper-shaft highlights (`7`), lower-shaft shading (`38`/`37`), and intercondylar grooves to the femur.
 
+## Pass 29 — Dino footprint separation & crisp scallop/bivalve shell
+- **Weakness**: The 3-toed dino footprint crowded the top of the ribcage, and the bottom-right scallop shell's converging grooves merged into a dark center blob.
+- **Fix**: Shifted the dino footprint cleanly to `(174, 293)` clear of the ribcage spines, and rebuilt the scallop shell with small hinge ears and radial ribs starting at `r = 3.6` outside the umbo.
+
+## Pass 30 — Final verification, bomb impact strips, mock board & v5 asset export
+- **Weakness**: Final exported `bg_sheet.png` and `bg_preview.gif` needed regeneration and full verification after passes 21–29.
+- **Fix**: Verified ballistic bomb flight and rock/water surface impacts via `bomb_rock_strip.png` and `bomb_water_strip.png`, confirmed tile/scoreboard readability on `mock_board.png`, and exported final 48-frame `assets/ui/bg/bg_sheet.png` and `assets/ui/bg/bg_preview.gif`.
+
 
 
