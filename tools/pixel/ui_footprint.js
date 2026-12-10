@@ -6,7 +6,7 @@ const SH = { // [rim light, deep, mid, floor, shadow]
   slate: ["#eef0f4", "#2a2e3a", "#4a505e", "#707887", "#5c6270"], moss: ["#eef2b8", "#2e3a12", "#4c5e22", "#738838", "#5e7030"] };
 let CR = new Set();
 function mask() {
-  const m = new Set(); CR = new Set(); const add = (S, x, y) => S.add(Math.round(x) + "," + (Math.round(y) + 1));
+  const m = new Set(); CR = new Set(); const add = (S, x, y) => S.add(Math.round(x) + "," + Math.round(y));
   const blob = (cx, cy, rx, ry) => { for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) add(m, x, y); };
   const cap = (x0, y0, x1, y1, r) => { for (let i = 0; i <= 50; i++) { const t = i / 50; blob(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r); } };
   const tri = (ax, ay, bx, by, cx, cy) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by), d2 = (x - cx) * (by - cy) - (bx - cx) * (y - cy), d3 = (x - ax) * (cy - ay) - (cx - ax) * (y - ay); if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) add(m, x, y); } };
