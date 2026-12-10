@@ -190,59 +190,15 @@ func _start_game() -> void:
 # ----------------------------------------------------------------- board
 
 func show_board() -> void:
-    _clear_screen()
-    var box := VBoxContainer.new()
-    box.add_theme_constant_override("separation", 20)
-    _screen.add_child(box)
-
-    var top := HBoxContainer.new()
-    var banner := _label("%s: choose a letter!" % game.names[game.turn], 64, ACCENT, true)
-    banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    top.add_child(banner)
-    var end_btn := _button("End game", TILE, TEXT, 26, Vector2(180, 56), false)
-    end_btn.pressed.connect(show_results)
-    top.add_child(end_btn)
-    box.add_child(top)
-
-    var center := CenterContainer.new()
-    center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    box.add_child(center)
-    var grid := GridContainer.new()
-    grid.columns = 7
-    grid.add_theme_constant_override("h_separation", 14)
-    grid.add_theme_constant_override("v_separation", 14)
-    center.add_child(grid)
-    for i in GameState.LETTERS.length():
-        var letter := GameState.LETTERS[i]
-        var b := _button(letter, TILE, TEXT, 64, Vector2(124, 124))
-        b.add_theme_stylebox_override("normal", _box(TILE, 22, ACCENT, 3))
-        b.add_theme_stylebox_override("hover", _box(TILE.lightened(0.2), 22, ACCENT, 3))
-        if game.used.has(letter):
-            b.disabled = true
-            b.text = ""
-        else:
-            b.pressed.connect(_on_letter.bind(letter))
-        grid.add_child(b)
-
-    box.add_child(_scoreboard())
-
-
-func _scoreboard() -> HBoxContainer:
-    var row := HBoxContainer.new()
-    row.alignment = BoxContainer.ALIGNMENT_CENTER
-    row.add_theme_constant_override("separation", 16)
-    for i in game.names.size():
-        var p := PanelContainer.new()
-        var active := i == game.turn
-        p.add_theme_stylebox_override("panel", _box(ACCENT if active else PANEL, 18, ACCENT, 3))
-        p.custom_minimum_size = Vector2(250, 0)
-        var v := VBoxContainer.new()
-        var fg := DARK if active else TEXT
-        v.add_child(_label(game.names[i], 28, fg))
-        v.add_child(_label(str(game.scores[i]), 56, fg, true))
-        p.add_child(v)
-        row.add_child(p)
-    return row
+    _close_modal()
+    if _screen != null:
+        _screen.queue_free()
+    var scr := BoardScreen.new()
+    scr.setup(ctx)
+    scr.letter_picked.connect(_on_letter)
+    scr.end_game_pressed.connect(show_results)
+    _screen = scr
+    add_child(_screen)
 
 
 func _on_letter(letter: String) -> void:
