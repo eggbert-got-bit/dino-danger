@@ -44,17 +44,20 @@ function chest(o, f, n, post) {
   const lw = n === 10 ? 4 : 2; rect(35 - lw, yb + 1, 35 + lw, yb + 4, n === 6 ? 'i1' : 'g1'); rect(35 - lw, yb + 1, 35 + lw, yb + 1, n === 6 ? 'i0' : 'g0'); px(35, yb + 2, 'K'); px(35, yb + 3, 'K'); if (n >= 9) px(35, yb + 1, 'jr');
   // +10: a gold coin fountain. Coins burst out of the open chest, tumble through the air and spill onto the dais, then vanish as the lid closes.
   if (n === 10) post.push(() => {
-    // a spinning coin: 8-step turn (face, edge-on, back); resting coins lie flat and glint
-    const SPINW = [3, 2, 1, 2, 3, 2, 1, 2], SPINF = ['f', 'f', 'e', 'b', 'b', 'b', 'e', 'f'];
-    const coin = (x, y, st, glint) => { const wd = SPINW[st], fc = SPINF[st], x1c = x + wd - 1; for (let dy = -1; dy <= 3; dy++) for (let dx = -1; dx <= wd; dx++) if (dy === -1 || dy === 3 || dx === -1 || dx === wd) o.px(x + dx, y + dy, 'K');
-      for (let dy = 0; dy <= 2; dy++) for (let dx = 0; dx < wd; dx++) o.px(x + dx, y + dy, fc === 'e' ? 'g2' : fc === 'b' ? (dy === 0 ? 'g1' : 'g2') : (dy === 2 ? 'g2' : dx === 0 && dy === 0 ? 'g0' : 'g1')); if (glint && wd === 3) o.px(x + glint - 1, y, 'W'); };
+    // a round spinning coin: face, three-quarter, edge-on, back... (rim 'd', body 'g', highlight 'h'), outlined all round
+    const rev = (r) => r.map((t) => [...t].reverse().join(''));
+    const FA = ['.hg.', 'gggd', 'gggd', '.dd.'], MI = ['hg', 'gd', 'gd', 'dd'], ED = ['g', 'g', 'd', 'd'], BK = ['.gg.', 'gggd', 'gddd', '.dd.'];
+    const SPIN = [FA, MI, ED, rev(MI), BK, rev(MI), ED, MI], CC = { h: 'g0', g: 'g1', d: 'g2' };
+    const coin = (cx, cy, st) => { const m = SPIN[st], w = m[0].length, x = cx - (w >> 1), y = cy - 2, on = (i, j) => j >= 0 && j < 4 && i >= 0 && i < w && m[j][i] !== '.';
+      for (let j = -1; j <= 4; j++) for (let i = -1; i <= w; i++) if (!on(i, j) && (on(i - 1, j - 1) || on(i, j - 1) || on(i + 1, j - 1) || on(i - 1, j) || on(i + 1, j) || on(i - 1, j + 1) || on(i, j + 1) || on(i + 1, j + 1))) o.px(x + i, y + j, 'K');
+      for (let j = 0; j < 4; j++) for (let i = 0; i < w; i++) if (on(i, j)) o.px(x + i, y + j, CC[m[j][i]]); };
     // endless fountain: 32 coins, one launched every time unit, each flies out and falls off the bottom; none settle
     const NC = 32, P = 32;
     for (let k = 0; k < NC; k++) {
-      const tt = (((f - k * P / NC) % P) + P) % P, dir = k % 2 ? 1 : -1, vx = dir * (.7 + rnd(k, 4) * 2.1), A = 9 + rnd(k, 8) * 8, g = 1.8, vy = -Math.sqrt(2 * g * A);
+      const tt = (((f - k * P / NC) % P) + P) % P, dir = k % 2 ? 1 : -1, vx = dir * (1.6 + rnd(k, 4) * 2), A = 11 + rnd(k, 8) * 8, g = 1.8, vy = -Math.sqrt(2 * g * A);
       const x = 35 + (rnd(k, 3) - .5) * 8 + vx * tt, y = yb - 3 + vy * tt + .5 * g * tt * tt;
       if (y > 66 || x < -4 || x > 74) continue;
-      coin(Math.round(x), Math.round(y), Math.floor(tt * 2 + k) % 8, 0);
+      coin(Math.round(x), Math.round(y), Math.floor(tt * 1.5 + k) % 8);
     }
   });
   // light shaft (drawn on empty cells after the outline) grows with the grandeur
