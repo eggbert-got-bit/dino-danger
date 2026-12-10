@@ -28,7 +28,8 @@ function eggCells(rx, ry, kind, seed) {
     let tone = lum > .88 ? 0 : lum > .6 ? 1 : lum > .28 ? 2 : 3;
     if ((x + y + 100) % 2 === 0) { if (Math.abs(lum - .6) < .05) tone = tone === 1 ? 2 : 1; else if (Math.abs(lum - .28) < .05) tone = tone === 2 ? 3 : 2; }        // one-pixel stipple on the main terminator
     if (d > .74 && nx * .6 + ny * .5 > .42) tone = Math.min(tone, 2);       // soft bounce light on the lower right
-    if (d > .86 && lum < .45) tone = 3;                                      // shadow rim
+    if (d > .86 && lum < .45) tone = 3;
+    if (kind >= 6) { if (d > .55 && nx * .5 + ny * .6 > .3 && lum < .6) tone = Math.min(tone, 1); if (nx > -.56 && nx < -.38 && ny > -.55 && ny < .15) tone = 0; }                                      // shadow rim
     const iu = u + 30, iv = v + 30, acc = (t) => (t <= 1 ? "x0" : t === 2 ? "xm" : "x1");
     let c = "t" + tone;
     if (kind === 0) { const h = rnd(iu * 5 + seed, iv * 3 + 1); if (h > .92) c = "t" + Math.min(3, tone + 1); else if (h < .03 && tone < 3) c = acc(tone); const h2 = rnd(Math.floor(iu / 2) + seed * 3, Math.floor(iv / 2) + 7); if (h2 > .9 && tone < 3) c = "t" + Math.min(3, tone + 1); }
@@ -36,7 +37,11 @@ function eggCells(rx, ry, kind, seed) {
     else if (kind === 2) { for (const [sx, sy, sr] of [[-.38, -.28, .26], [.36, .1, .23], [-.06, .55, .2], [.3, -.55, .14]]) { const q = ((nx - sx) / sr) ** 2 + ((ny - sy) / sr) ** 2; if (q < 1) c = q < .5 ? acc(tone) : "t" + Math.min(3, tone + 1); } }
     else if (kind === 3) { const edge = -ry * .2 + 1.5 * Math.sin(u * 1.2 + seed); if (v < edge) c = acc(tone); else if (v < edge + 1.2 && tone < 3) c = "t" + (tone + 1); }
     else if (kind === 4) { const row = Math.floor((v + 40) / 3), off = (row % 2) * 2, lu = ((u + 40 + off) % 5 + 5) % 5, lv = ((v + 40) % 3 + 3) % 3; if (((lv === 2 && lu >= 1 && lu <= 3) || (lv === 1 && (lu === 0 || lu === 4))) && tone < 3) c = "t" + (tone + 1); else if (lv === 0 && lu === 2 && tone < 2) c = "t0"; }
-    else { const w = Math.floor(nx * 3.2 + 8 + ny * ny * 1.4 * Math.sign(nx || 1)), st = ((w % 2) + 2) % 2 === 0; if (st && Math.abs(ny) < .8) c = acc(tone); }
+    else if (kind === 6) { const b0 = Math.abs(v - ry * .05); if (b0 < 2.2) { c = b0 < 1.1 ? 't1' : 't3'; if (b0 < 1.6) { const g = ((u + 40) % 6 + 6) % 6; if (g < 2) c = ['jr', 'jb', 'jg'][Math.abs(Math.floor((u + 40) / 6)) % 3]; if (g === 0 && b0 < .6) c = 'W'; } } else if (b0 < 3.2 && tone < 3) c = 't0'; }
+    else if (kind === 7) { const a = ((u + v) % 6 + 6) % 6, b = ((u - v) % 6 + 6) % 6; if (a === 0 || b === 0) c = tone <= 1 ? 't3' : 't4'; else if (a === 3 && b === 3) c = 't0'; }
+    else if (kind === 8) { const sx0 = u, sy0 = v + ry * .12, rr = Math.hypot(sx0, sy0 * .9), th = Math.atan2(sy0, sx0) + Math.PI / 2, R = rx * .78, lim = R * (.42 + .58 * Math.pow(Math.abs(Math.cos(2.5 * th)), 1.6)); if (rr < lim) c = rr < lim - 1.1 ? (rr < 1.8 ? 'jr' : 't0') : 't3'; }
+    else if (kind === 9) { const rr = Math.hypot(u, v * .85), th = Math.atan2(v, u); const ph = ((rr * .95 - th * 1.3) % 4 + 4) % 4; if (ph < 1.1 && rr > 2) c = 't3'; else if (ph > 1.1 && ph < 1.8 && rr > 2) c = 't0'; }
+    else if (kind === 5) { const w = Math.floor(nx * 3.2 + 8 + ny * ny * 1.4 * Math.sign(nx || 1)), st = ((w % 2) + 2) % 2 === 0; if (st && Math.abs(ny) < .8) c = acc(tone); }
     cells.push([x, y, c]);
   }
   return (EGGCACHE[key] = cells);
@@ -57,13 +62,20 @@ function nestFront(o) {
     for (let y = yy - 4; y <= yy; y++) { const idx = (x * 2 + y * 3 + Math.floor(x / 5) * 4) % 9, c = ['h', 'b2', 'B', 'b2', 'D', 'B', 'h', 'b2', 'B'][idx]; o.px(x, y, y === yy ? 'D' : y === yy - 4 ? (idx % 2 ? 'h' : 'b2') : c); } }
   line(o, 9, 51, 4, 46, 'B'); line(o, 10, 49, 6, 43, 'b2'); line(o, 61, 51, 66, 45, 'B'); line(o, 60, 49, 64, 43, 'b2');
 }
-const LAY = { 1: [[35, 39, 13, 16]], 2: [[25, 41, 11, 14], [45, 41, 11, 14]], 3: [[21, 43, 9, 12], [35, 44, 9, 12], [49, 43, 9, 12]], 4: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [35, 38, 8, 10]], 5: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [27, 38, 8, 10], [43, 38, 8, 10]] };
+const LAY = { 1: [[35, 39, 13, 16]], 2: [[25, 41, 11, 14], [45, 41, 11, 14]], 3: [[21, 43, 9, 12], [35, 44, 9, 12], [49, 43, 9, 12]], 4: [[20, 46, 8, 10], [35, 47, 8, 10], [50, 46, 8, 10], [35, 38, 8, 10]], 5: [[19, 47, 8, 10], [35, 45, 10, 13], [51, 47, 8, 10], [26, 36, 7, 9], [44, 36, 7, 9]] };
 function sparkle(o, x, y, ph, c1, c2) { const t = ph % 14; if (t < 2) return; o.px(x, y, c1); if (t >= 5 && t < 11) { o.px(x + 1, y, c2); o.px(x - 1, y, c2); o.px(x, y + 1, c2); o.px(x, y - 1, c2); } if (t >= 7 && t < 9) { o.px(x + 2, y, c2); o.px(x - 2, y, c2); o.px(x, y + 2, c2); o.px(x, y - 2, c2); } }
 function cloud(o, cx, cy) { const m = new Set(); for (const [dx, dy, r] of [[0, 0, 3], [4, 1, 3], [-4, 1, 2], [8, 2, 2]]) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * .6) m.add((cx + dx + x) + ',' + (cy + dy + y)); for (const q of m) { const [x, y] = q.split(',').map(Number); o.bpx(x, y, y <= cy - 1 ? 'U' : y >= cy + 2 ? 'cg' : 'S'); } }
 function frond(o, x, y, ang, len, sway, c1, c2) { const a0 = ang + sway * .05; for (let d = 0; d <= len; d += .6) { const a = a0 + (d / len) * .5 * (ang < -1.57 ? -1 : 1), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d + d * d * .02; o.bpx(px, py, c1); if (d > 2 && Math.round(d * 1.7) % 2 === 0) { o.bpx(px, py + 1, c2); } } }
 function palm(o, x, yb, h, lean, f, ph) { const sw = Math.sin(f / N * TAU + ph); for (let i = 0; i <= h; i++) { const t = i / h, tx = x + lean * t * t + sw * t * t; o.bpx(tx, yb - i, 'pD'); o.bpx(tx + 1, yb - i, 'pD'); }
   const tx = x + lean + sw, ty = yb - h; for (let k = 0; k < 6; k++) frond(o, tx, ty, -3.1 + k * .62, 11 + (k % 2) * 3, sw, 'pT', 'pt'); }
 
+function goldFx(o, f) {
+  // glint sweep across the gold (once per loop), twinkling stars on the eggs, treasure on the nest rim, orbiting sparkles
+  if (f >= 12 && f <= 26) { const b = (f - 12) / 14 * (W + 40) - 20; for (let y = 20; y < 56; y++) for (let x = 0; x < W; x++) if (Math.abs((x + y * .8) - b) <= 1.4) { const c = o.g[y][x]; if (c === 't1' || c === 't2') o.g[y][x] = 't0'; else if (c === 't0') o.g[y][x] = 'W'; } }
+  [[19, 34, 0], [47, 32, 5], [35, 28, 10], [57, 44, 3], [12, 42, 8]].forEach(([x, y, ph]) => { const t = (f + ph * 3) % 16; if (t < 5) { o.px(x, y, 'W'); if (t >= 1 && t <= 3) { o.px(x + 1, y, 'W'); o.px(x - 1, y, 'W'); o.px(x, y + 1, 'W'); o.px(x, y - 1, 'W'); } if (t === 2) { o.px(x + 2, y, 'Y'); o.px(x - 2, y, 'Y'); o.px(x, y + 2, 'Y'); o.px(x, y - 2, 'Y'); } } });
+  [[11, 53, 'jr'], [60, 53, 'jb'], [23, 57, 'jg'], [47, 57, 'jr'], [35, 58, 'jb']].forEach(([x, y, c], i) => { for (const [dx, dy] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) o.px(x + dx, y + dy, 'K'); o.px(x, y, c); o.px(x + 1, y, c); if ((f + i * 5) % 12 < 2) o.px(x, y - 1, 'W'); });
+  for (let k = 0; k < 6; k++) { const a = (f / N + k / 6) * TAU, x = 35 + Math.cos(a) * 30, y = 38 + Math.sin(a) * 15; if (Math.sin(a) < 0 || ['s0', 's1', 's2', 's3', 'gl', '.'].includes((o.g[Math.round(y)] || [])[Math.round(x)])) { o.px(x, y, k % 2 ? 'W' : 'Y'); o.px(x + 1, y, 'Y'); } }
+}
 function scene(n, f, mode = 'D') {
   const o = mk(), L = LAY[n], bigR = L.length;
   nestBack(o);
@@ -71,7 +83,7 @@ function scene(n, f, mode = 'D') {
   const post = [], order = L.map((e, i) => ({ e, i })).sort((p, q) => p.e[1] - q.e[1] || p.e[0] - q.e[0]), dust = [];
   const turn = L.map((e, i) => i).sort((p, q) => L[p][0] - L[q][0] || L[p][1] - L[q][1]);   // left to right
   order.forEach(({ e: [cx, cy, rx, ry], i }) => {
-    const kind = KINDS[(i + n * 2) % 6], seed = i * 3 + n;
+    const kind = n === 5 ? [6, 8, 7, 9, 6][i] : KINDS[(i + n * 2) % 6], seed = i * 3 + n;
     if (mode === 'hop') { const ph = f + i * 7, hopT = ph % 32, hop = hopT < 6 ? Math.round(3 * Math.sin(Math.PI * hopT / 6)) : 0, sh = hopT < 6 ? 0 : Math.round(1.4 * Math.sin(f / N * TAU * 2 + i * 1.7) * (hopT < 14 ? 1 : .6)); egg(o, cx, cy - hop, rx, ry, sh, kind, seed); }
     else if (mode === 'D') {   // each egg in turn: shakes (winding up), crouches, jumps, lands with a squash, dust and a sparkle
       const slot = turn.indexOf(i), t = ((f - Math.round(slot * 32 / L.length)) % 32 + 32) % 32, hmax = Math.round(ry * .55); let h = 0, sx = 1, sy = 1, rat = 0;
@@ -100,6 +112,7 @@ function scene(n, f, mode = 'D') {
   nestFront(o);
   post.push(() => { for (const [x, y, rx, k] of dust) for (const sd of [-1, 1]) { const px = x + sd * (rx - 2 + k * 2), py = y - 4 - k * .7, r = k < 2 ? 1 : 0; if (k >= 4 && k % 2) continue; disc(o, px, py, r, k < 2 ? 'N' : k < 4 ? 'n' : 'm'); if (k < 3) o.px(px + sd, py + 1, 'n'); } });
   o.outline('K'); post.forEach((fn) => fn());
+  if (n === 5) goldFx(o, f);
   // ---- background layer (empty cells only)
   if (n === 5) { const pr = 15 + Math.round(1.5 * Math.sin(f / N * TAU * 2)); for (let y = 0; y < 56; y++) for (let x = 0; x < W; x++) { const d = Math.hypot(x - 35, (y - 40) * 1.05); if (d < pr && d > pr - 8 && (x + y) % 2 === 0) o.bpx(x, y, 'gl'); else if (d < pr - 8 && (x + y) % 4 === 0) o.bpx(x, y, 'gl'); } }
   // sun, glow
@@ -130,9 +143,9 @@ const TIERS = [
   { t: ['#e0f4ff', '#9fd4ff', '#5aa0f0', '#3469c8', '#223f8a'], x: ['#ffe27a', '#d9a020'], sky: ['#a4e8d8', '#c0f0e4', '#d8f8f0', '#ecfffa'] },
   { t: ['#f0defb', '#d0a6f5', '#a070e0', '#6e44b0', '#3f2670'], x: ['#8ff0c8', '#40b08a'], sky: ['#cdb8ff', '#dccdff', '#eadfff', '#f6f0ff'] },
   { t: ['#fff0d0', '#ffc680', '#ff9440', '#d95f20', '#8a3414'], x: ['#8fe0ff', '#3a90c8'], sky: ['#ffc08a', '#ffd3aa', '#ffe4c8', '#fff2e4'] },
-  { t: ['#fff6b0', '#ffd84a', '#f0a81c', '#c27412', '#7a4510'], x: ['#fff2c0', '#d9962a'], sky: ['#5f4bb0', '#8a64cc', '#c07ed8', '#f0b0d8'] },
+  { t: ['#fff7c4', '#ffd23a', '#e59a14', '#a8600e', '#5c3208'], x: ['#fff2c0', '#d9962a'], sky: ['#5f4bb0', '#8a64cc', '#c07ed8', '#f0b0d8'] },
 ];
-const COMMON = { N: '#ecdcb4', n: '#cdb284', m: '#a08660', O: '#ff9a2a', K: '#2b1a10', W: '#fffbe8', Y: '#ffd23f', h: '#d9a95f', b2: '#b5803f', B: '#8a5a2e', D: '#4a2e1a', T: '#4caf50', t: '#2e7d32', l: '#9be37d', U: '#f6f2f6', S: '#e0d8e0', cg: '#c4bccc', pT: '#2f8a3c', pt: '#1f6a30', pD: '#5a3a1c', m0: '#8fb4d8', m1: '#4a74a4', m2: '#6a92bf', sm: '#9a9098', sm2: '#c4bccc', sun: '#ffe27a', sun2: '#fff6c0' };
+const COMMON = { jr: '#e8284e', jb: '#3a8cf0', jg: '#2fd080', N: '#ecdcb4', n: '#cdb284', m: '#a08660', O: '#ff9a2a', K: '#2b1a10', W: '#fffbe8', Y: '#ffd23f', h: '#d9a95f', b2: '#b5803f', B: '#8a5a2e', D: '#4a2e1a', T: '#4caf50', t: '#2e7d32', l: '#9be37d', U: '#f6f2f6', S: '#e0d8e0', cg: '#c4bccc', pT: '#2f8a3c', pt: '#1f6a30', pD: '#5a3a1c', m0: '#8fb4d8', m1: '#4a74a4', m2: '#6a92bf', sm: '#9a9098', sm2: '#c4bccc', sun: '#ffe27a', sun2: '#fff6c0' };
 const mix = (a, b) => '#' + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
 const PAL = [], sprites = [], names = [];
 for (let n = 1; n <= 5; n++) { const T = TIERS[n - 1]; PAL.push({ ...COMMON, bg: T.sky[0], t0: T.t[0], t1: T.t[1], t2: T.t[2], t3: T.t[3], t4: T.t[4], xm: mix(T.x[0], T.x[1]), D2: '#2e1a0e', x0: T.x[0], x1: T.x[1], s0: T.sky[0], s1: T.sky[1], s2: T.sky[2], s3: T.sky[3], gl: n === 5 ? '#f7d27a' : T.sky[3] }); sprites.push((f = 0) => scene(n, f)); names.push(String(n)); }
