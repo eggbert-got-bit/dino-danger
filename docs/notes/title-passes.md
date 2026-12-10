@@ -23,3 +23,11 @@
 ## Pass 6 — Egg: Cracks & Wobble Build-Up Animation
 - **Weakness**: The egg only bobbed vertically 1px and had no shell crack or wobble life.
 - **Fix**: Added a crisp dark zig-zag crack with bright lower shell lip and a periodic wobble build-up (calm -> gentle rock -> strong wobble -> settle) pivoted around the egg's base.
+
+## Pass 7 — Egg: Hatchling Eyes Peeking & Shell Crumbs/Sparks
+- **Weakness**: The crack stayed closed at the wobble peak with nothing peeking out and no shell crumbs or pop sparks.
+- **Fix**: Split and lifted the top shell cap on frames 22..29 to reveal a dark interior with two glowing hatchling eyes peeking out (with a blink on frame 26), plus intentional falling shell crumbs and golden pop sparks during frames 16..25.
+
+## Pass 8 — Plaque Stone Texture, Forked Lava Fissures & 3D Bones
+- **Weakness**: The basalt backing looked flat with sparse dots, the side lava cracks looked like straight bars, and the bones were flat 2-tone rectangles.
+- **Fix**: Added subtle chiseled basalt strata and hairline cracks, forked the glowing lava fissures, and added 3D shading (`w0`/`w1`/`w2`/`w3`) to both corner bones.

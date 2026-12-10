@@ -336,6 +336,6 @@ for (const v of variants) {
 
 // 6x zoom crops: dino head (frames 0, 15, 24), egg (frames 0, 18, 26), full logo (4x)
 writeCropStrip(`${OUT}/zoom_dino.png`, [0, 15, 24], 28, 0, 48, 34, 6);
-writeCropStrip(`${OUT}/zoom_egg.png`, [0, 18, 26], 152, 0, 46, 36, 6);
+writeCropStrip(`${OUT}/zoom_egg.png`, [0, 18, 25], 152, 0, 46, 36, 6);
 writeCropStrip(`${OUT}/zoom_logo.png`, [0], 0, 0, logo.W, logo.H, 4);
 console.log("rendered zoom crops");

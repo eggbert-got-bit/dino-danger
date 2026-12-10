@@ -197,15 +197,42 @@ function drawBacking(g, pulse) {
       if (e <= 3) c = lit ? "s2" : "s4";
       else if (e <= 5) c = lit ? "s3" : "s5";
       else if (e <= 6) c = "b3";
-      else if (rnd(x * 3, y * 5) < 0.07) c = rnd(x, y) > 0.5 ? "b1" : "b3";
+      else {
+        // Subtle chiseled basalt strata & stone grain
+        const band = ((y + Math.floor(Math.sin(x * 0.08) * 2)) % 9 === 0) && rnd(x, y) < 0.45;
+        if (band) c = "b3";
+        else if (rnd(x * 3, y * 5) < 0.09) c = rnd(x, y) > 0.55 ? "b1" : "b3";
+      }
       g[y][x] = c;
     }
   }
 
-  // Glowing lava fissure cracks in the lower half of the stone backing
+  // Subtle dark stone hairline cracks on upper-left & upper-right basalt
+  const stoneCracks = [
+    [[34, 30], [42, 34], [48, 33], [54, 38]],
+    [[186, 31], [178, 35], [172, 34], [166, 39]],
+  ];
+  for (const pts of stoneCracks) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+      const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+      for (let s = 0; s <= n; s++) {
+        const x = Math.round(ax + (bx - ax) * s / n);
+        const y = Math.round(ay + (by - ay) * s / n);
+        if (get(g, x, y) === "b2" || get(g, x, y) === "b1") {
+          px(g, x, y, "b3");
+          if (get(g, x, y - 1) === "b2") px(g, x, y - 1, "b1");
+        }
+      }
+    }
+  }
+
+  // Glowing jagged lava fissure cracks in the lower half of the stone backing
   const cracks = [
-    [[26, 60], [40, 56], [54, 62], [66, 58]],
-    [[154, 58], [168, 63], [182, 56], [198, 60]],
+    [[24, 62], [33, 57], [41, 60], [50, 55], [62, 59]],
+    [[33, 57], [38, 52]], // small upward fork
+    [[162, 59], [173, 55], [182, 60], [190, 57], [199, 62]],
+    [[190, 57], [185, 52]], // small upward fork
     [[88, 70], [104, 66], [120, 71], [136, 66]],
   ];
   const hot = pulse > 0.5 ? "f1" : "f2";
@@ -470,17 +497,25 @@ function drawEgg(g, baseCx, baseCy, f, pulse) {
   const cy = baseCy + shiftY;
   const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
 
+  const isPeek = f >= 22 && f <= 29;
+  const capLift = isPeek ? (f === 22 || f === 29 ? 2 : 3) : 0;
+
   const eg = makeGrid();
   const rx = 8.8, ry = 10.8;
-  for (let y = Math.floor(cy - ry - 2); y <= Math.ceil(cy + ry + 2); y++) {
+  for (let y = Math.floor(cy - ry - 4); y <= Math.ceil(cy + ry + 2); y++) {
     for (let x = Math.floor(cx - rx - 2); x <= Math.ceil(cx + rx + 2); x++) {
       const du = x - cx, dv = y - cy;
-      // Rotate around egg base (cx, cy + 6) so it rocks naturally
+      // Rotate around egg base (cx, cy + 5) so it rocks naturally
       const pv = dv - 5;
       const u = du * cosT - pv * sinT;
       const v = du * sinT + pv * cosT + 5;
-      const k = 1 + 0.19 * (v / ry);
-      const nx = u / (rx * k), ny = v / ry;
+      // Zig-zag split line around v = -2
+      const zig = ((Math.round(u) + 10) % 4 < 2) ? -2 : -1;
+      const isTop = v < zig;
+      const sampleV = isTop ? v + capLift : v;
+      if (isTop && sampleV >= zig) continue; // gap between lifted cap and lower shell
+      const k = 1 + 0.19 * (sampleV / ry);
+      const nx = u / (rx * k), ny = sampleV / ry;
       if (Math.pow(Math.abs(nx), 2.15) + Math.pow(Math.abs(ny), 2.15) > 1) continue;
       const d = nx * nx + ny * ny;
       const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, d)));
@@ -491,9 +526,9 @@ function drawEgg(g, baseCx, baseCy, f, pulse) {
   }
   // Crisp curved specular highlight on upper-left shoulder
   const hlX = Math.round(cx - 3 + tilt * 8);
-  px(eg, hlX, cy - 6, "w0");
-  px(eg, hlX - 1, cy - 5, "w0");
-  px(eg, hlX - 1, cy - 4, "o0");
+  px(eg, hlX, cy - 6 - capLift, "w0");
+  px(eg, hlX - 1, cy - 5 - capLift, "w0");
+  px(eg, hlX - 1, cy - 4 - capLift, "o0");
 
   // Varied organic speckles
   const spots = [
@@ -502,8 +537,9 @@ function drawEgg(g, baseCx, baseCy, f, pulse) {
     [5, 0, 1, "o4"], [-2, -7, 1, "o2"],
   ];
   for (const [dx, dy, sz, col] of spots) {
+    const lift = dy < -2 ? capLift : 0;
     const sx = Math.round(cx + dx + tilt * (dy - 5) * -0.7);
-    const sy = cy + dy;
+    const sy = cy + dy - lift;
     if (get(eg, sx, sy) !== ".") px(eg, sx, sy, col);
     if (sz === 2) {
       if (get(eg, sx + 1, sy) !== ".") px(eg, sx + 1, sy, col);
@@ -511,17 +547,37 @@ function drawEgg(g, baseCx, baseCy, f, pulse) {
     }
   }
 
-  // Dark zig-zag shell crack across upper-middle of egg
-  const crackPts = [
-    [-5, -2], [-4, -1], [-3, -1], [-2, -2], [-1, -2],
-    [0, -1], [1, -1], [2, -2], [3, -2], [4, -1], [5, -1],
-  ];
-  for (const [dx, dy] of crackPts) {
-    const sx = Math.round(cx + dx + tilt * (dy - 5) * -0.7);
-    const sy = cy + dy;
-    if (get(eg, sx, sy) !== ".") {
-      px(eg, sx, sy, "K");
-      if (get(eg, sx, sy + 1) !== ".") px(eg, sx, sy + 1, "o0"); // bright lower lip of crack
+  if (isPeek) {
+    // Dark interior cavity + cute hatchling eyes peeking out!
+    for (let dx = -5; dx <= 5; dx++) {
+      for (let dy = -3; dy <= -1; dy++) {
+        px(eg, cx + dx, cy + dy, "K");
+      }
+    }
+    const hatchBlink = f === 26;
+    if (!hatchBlink) {
+      // Left eye + right eye (bright white/amber with tiny dark pupil glancing left)
+      px(eg, cx - 3, cy - 2, "e0"); px(eg, cx - 2, cy - 2, "w0");
+      px(eg, cx - 3, cy - 1, "K");  px(eg, cx - 2, cy - 1, "e1");
+      px(eg, cx + 1, cy - 2, "e0"); px(eg, cx + 2, cy - 2, "w0");
+      px(eg, cx + 1, cy - 1, "K");  px(eg, cx + 2, cy - 1, "e1");
+    } else {
+      px(eg, cx - 3, cy - 2, "g2"); px(eg, cx - 2, cy - 2, "g2");
+      px(eg, cx + 1, cy - 2, "g2"); px(eg, cx + 2, cy - 2, "g2");
+    }
+  } else {
+    // Dark zig-zag shell crack across upper-middle of egg
+    const crackPts = [
+      [-5, -2], [-4, -1], [-3, -1], [-2, -2], [-1, -2],
+      [0, -1], [1, -1], [2, -2], [3, -2], [4, -1], [5, -1],
+    ];
+    for (const [dx, dy] of crackPts) {
+      const sx = Math.round(cx + dx + tilt * (dy - 5) * -0.7);
+      const sy = cy + dy;
+      if (get(eg, sx, sy) !== ".") {
+        px(eg, sx, sy, "K");
+        if (get(eg, sx, sy + 1) !== ".") px(eg, sx, sy + 1, "o0");
+      }
     }
   }
 
@@ -531,19 +587,35 @@ function drawEgg(g, baseCx, baseCy, f, pulse) {
       if (out[y][x] !== ".") g[y][x] = out[y][x];
     }
   }
+
+  // Intentional tiny shell crumbs & wobble sparks during strong wobble / pop (frames 16..25)
+  if (f >= 16 && f <= 25) {
+    const t = f - 16; // 0..9
+    // Falling shell crumbs on left & right of crack
+    if (t <= 6) {
+      px(g, baseCx - 10 - Math.floor(t * 0.4), baseCy - 3 + t, t % 2 === 0 ? "o0" : "o1");
+      px(g, baseCx + 10 + Math.floor(t * 0.5), baseCy - 4 + t, "o1");
+    }
+    // Crisp golden pop sparks above the egg when it cracks open (frames 21..24)
+    if (f >= 21 && f <= 24) {
+      const st = f - 21;
+      px(g, baseCx - 8 - st, baseCy - 11 - st, "f0");
+      px(g, baseCx + 8 + st, baseCy - 10 - st, "f1");
+    }
+  }
 }
 
-// Small bone accents on the left & right edges of the stone backing
+// Small bone accents on the left & right edges of the stone backing (3D shaded)
 function drawBone(g, cx, cy) {
   const b = makeGrid();
   for (let x = cx - 4; x <= cx + 4; x++) {
     px(b, x, cy - 1, "w0");
     px(b, x, cy, "w1");
-    px(b, x, cy + 1, "w2");
+    px(b, x, cy + 1, "w3");
   }
   for (const [ex, ey] of [[cx - 5, cy - 2], [cx - 5, cy + 1], [cx + 4, cy - 2], [cx + 4, cy + 1]]) {
     px(b, ex, ey, "w0"); px(b, ex + 1, ey, "w1");
-    px(b, ex, ey + 1, "w1"); px(b, ex + 1, ey + 1, "w2");
+    px(b, ex, ey + 1, "w2"); px(b, ex + 1, ey + 1, "w3");
   }
   const out = outline(b, "K");
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (out[y][x] !== ".") g[y][x] = out[y][x];
