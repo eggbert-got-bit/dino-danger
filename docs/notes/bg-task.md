@@ -1,11 +1,22 @@
-# Animated pick-screen background
+# Animated pick-screen background (v2: much more detail)
 
-`tools/pixel/ui_bg.js` is a draft static background (320x180 art px, shown at 4x = 1280x720): dusk sky, volcano on the right, palms, ground strata with buried fossils, vignette. It writes bg.png in the current folder. Reference look: it sits behind the letter-picking board (tiles + header in the middle, scoreboard along the bottom).
+The user looked at the v1 result (tools/pixel/ui_bg.js, ui_bg_anim.js, assets/ui/bg) and said: "drawing doesn't look good, poor detail". Redo the ART, keep the animation ideas. Do not just tweak v1.
 
-Do this:
-1. Smooth the grain: the right side (volcano glow and the edge vignette) uses ordered dither that looks noisy. Replace with smooth hard-banded steps (no per-pixel dither noise). Keep the scene otherwise.
-2. Animate it as a seamless loop (e.g. 48 frames): volcano rumbling (lava glow pulses, smoke plume rises and drifts, small lava sparks, tiny screen-shake-free tremor of the cone, falling ash), palm fronds swaying, stars twinkling, a pterodactyl gliding across, a few dust motes drifting. Keep the centre area (x 60..260) calm and dark so tiles stay readable; most motion at the sides and horizon.
-3. Output: `node tools/pixel/ui_bg_anim.js [outDir]` (default assets/ui/bg) writes `bg_sheet.png` (frames as a horizontal strip, 320x180 each) and `bg_preview.gif` (4x). Reuse the PNG encoder from ui_fossil.js and the GIF encoder pattern in tools/pixel/ui_dig_pick.js.
-4. Keep tools/pixel/ui_bg.js exporting a `frame(f)` function if easier; the static bg.png output may stay.
+Why v1 looks poor: flat gradient bands, a plain triangle volcano, stick-thin palms, noise-only ground, tiny low-contrast fossils, concentric-ring glow.
 
-Style: tools/pixel/style.ref, nearest filter, no smoothing/blur. Do not touch any other existing file. Commit small, do not push. Finish with a summary and how you checked (render a few still frames to PNG and look at them).
+Target: a rich, hand-made-looking dusk prehistoric dig-site scene, like a good 16-bit game background. Canvas 640x360 art px (shown 2x at 1280x720, 3x at 1920x1080), nearest filter only. Use a limited but richer palette (24-40 colours) with real shading (3-5 tones per material, light from the glowing volcano on the right plus cool moonlight from top-left).
+
+Required detail:
+- SKY: soft dusk gradient with hand-placed dither only at band edges (small, clean), a big pale moon with craters, wispy layered clouds lit orange from below on the volcano side, ~60 stars of 2 sizes.
+- VOLCANO (right, big): faceted rock with ridges and shaded gullies, lava rivers running down in glowing cracks, bright crater with lava lake, ember glow reflected on nearby rock, ash/smoke plume with layered billows (lit orange underneath, grey-black on top).
+- MIDGROUND: 2 layers of misty silhouetted hills/jungle for depth (atmospheric haze, lighter and bluer farther away), a lake or river with moon and lava reflections that ripple.
+- FOREGROUND FRAMING (left and right edges only; keep the centre x 120..520 calm and dark so letter tiles stay readable): big cycads, tree ferns and palms with proper leaflets (feather fronds, not single arcs), thick textured trunks, hanging vines, large leaves, rocks, grass tufts, a sauropod silhouette (brontosaurus) wading far away.
+- GROUND (bottom 25%): layered strata with clear distinct colours and wavy boundaries, embedded pebbles with highlights, roots, cracks, and well-drawn fossils (dinosaur skull, ribcage, ammonite, bones) with proper shading and outline, readable at a glance at the left and right sides. Remember the scoreboard covers the middle-bottom.
+
+Animation (48-frame seamless loop): lava glow pulse and flowing lava, rising layered smoke, flying embers/sparks and falling ash, tremor of small rocks/dust at volcano base, fronds swaying with phase offsets, stars twinkling, clouds drifting, water ripples and reflection shimmer, a pterodactyl gliding across, fireflies/dust motes. Centre area stays calm.
+
+Output: `node tools/pixel/ui_bg_anim.js [outDir]` (default assets/ui/bg) writes bg_sheet.png (horizontal strip, 640x360 frames) and bg_preview.gif (2x). Overwrite v1 outputs. Delete obsolete v1 files you replace.
+
+Quality gate: render stills of frames 0, 12, 24, 36 and a 4x zoom crop of the volcano, the left foreground, and the bottom fossils to PNG, LOOK at them, and iterate at least 3 times fixing anything that looks flat, noisy, blocky or low-detail before committing. Also render the scene with a mock board overlay (a 7-column grid of light 99px squares in the middle plus a slab bar at top and bottom) to confirm readability.
+
+Style: tools/pixel/style.ref. Do not touch other existing files. Commit small, do not push. Finish with a summary and what you checked.
