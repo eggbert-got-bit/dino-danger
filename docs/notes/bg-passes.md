@@ -76,5 +76,13 @@
 - **Weakness**: Trilobite, vertebrae chain, claw, and footprint were too small and low-contrast to read at a glance.
 - **Fix**: Enlarged and resculpted all four: bold sickle claw with knuckle base, recessed 3-toed dino footprint with lit mud rim, larger 3-lobed trilobite with genal spines and compound eyes, and 5 articulated caudal vertebrae with neural spines and chevrons.
 
+## Pass 19 — Second deeper row of fossils in darker lower strata
+- **Weakness**: Bottom dark stratum (`y = 344..360`) was empty, missing layered archaeological depth.
+- **Fix**: Added a deeper row of aged-tone fossils at varied sizes on the left and right (small coiled ammonite, curved rib/jaw fragment, buried tibia long bone with condyles, and ribbed bivalve shell), keeping the middle scoreboard zone calm.
+
+## Pass 20 — Scattered bone shards, mock board check & final v4 asset export
+- **Weakness**: Visible strata gaps between major fossils lacked small fossilized fragments.
+- **Fix**: Added 6 small bone shards and isolated tooth fragments in the left/right strata, verified readability behind the mock board overlay, and exported final `assets/ui/bg/bg_sheet.png` and `assets/ui/bg/bg_preview.gif`.
+
 
 

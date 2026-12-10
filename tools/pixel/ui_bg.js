@@ -1444,6 +1444,77 @@ const staticGround = (() => {
     renderFossil(m, grooves, TONE_IVORY);
   }
 
+  // --- SECOND DEEPER ROW OF FOSSILS IN DARKER LOWER STRATA (y = 344..358, aged tone for depth) ---
+  // Deep 1 (Left-bottom): Small aged ammonite at (76, 350)
+  {
+    const cx = 76, cy = 350;
+    const m = new Set(), suture = new Set();
+    for (let a = 0; a <= 14.5; a += 0.06) {
+      const r = 1.1 * Math.exp(0.135 * a);
+      addDisc(m, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.7 + r * 0.25);
+    }
+    for (let a = 1.5; a <= 13.5; a += 0.07) {
+      const rIn = 1.1 * Math.exp(0.135 * a) - (0.5 + 1.1 * Math.exp(0.135 * a) * 0.22);
+      if (rIn > 1.0) suture.add(`${Math.round(cx + Math.cos(a) * rIn)},${Math.round(cy + Math.sin(a) * rIn)}`);
+    }
+    renderFossil(m, suture, TONE_AGED);
+  }
+  // Deep 2 (Left-mid bottom): Buried curved rib/jaw fragment at (114..148, 352)
+  {
+    const m = new Set();
+    for (let i = 0; i <= 28; i++) {
+      const u = i / 28;
+      const x = 114 + u * 34;
+      const y = 354 - Math.sin(u * Math.PI) * 5;
+      addDisc(m, x, y, 2.0 - Math.abs(u - 0.5) * 1.0);
+    }
+    renderFossil(m, new Set(), TONE_AGED);
+  }
+  // Deep 3 (Right-bottom): Buried smaller long bone with condyles at (464..508, 351)
+  {
+    const m = new Set();
+    for (let i = 0; i <= 32; i++) {
+      const u = i / 32;
+      const x = 468 + u * 36;
+      const y = 351 + Math.sin(u * Math.PI) * 1.5;
+      addDisc(m, x, y, 1.8 + Math.pow(Math.abs(u - 0.5) * 2, 2) * 1.1);
+    }
+    addDisc(m, 466, 349, 2.8); addDisc(m, 467, 354, 2.6);
+    addDisc(m, 505, 348, 2.9); addDisc(m, 506, 354, 2.6);
+    renderFossil(m, new Set(), TONE_AGED);
+  }
+  // Deep 4 (Right-mid bottom): Fossilized ribbed scallop/bivalve shell at (540, 351)
+  {
+    const cx = 540, cy = 353;
+    const m = new Set(), grooves = new Set();
+    for (let a = -2.45; a <= -0.69; a += 0.04) {
+      for (let r = 0; r <= 9.5; r += 0.7) {
+        m.add(`${Math.round(cx + Math.cos(a) * r)},${Math.round(cy + Math.sin(a) * r)}`);
+      }
+    }
+    for (const a of [-2.15, -1.85, -1.57, -1.29, -0.99]) {
+      for (let r = 2; r <= 8.5; r += 0.8) {
+        grooves.add(`${Math.round(cx + Math.cos(a) * r)},${Math.round(cy + Math.sin(a) * r)}`);
+      }
+    }
+    renderFossil(m, grooves, TONE_AGED);
+  }
+
+  // Small scattered bone shards & isolated fossil teeth (left & right strata only; centre stays calm)
+  const shards = [
+    [104, 344, 108, 348], // small shard below skull
+    [172, 350, 179, 347], // bone splinter right of deep rib
+    [54, 353, 58, 355],   // tiny tooth left of deep ammonite
+    [452, 314, 457, 316], // small shard left of femur
+    [572, 351, 577, 349], // tooth fragment right of bivalve
+    [618, 312, 623, 316], // small bone splinter far-right mid
+  ];
+  for (const [x0, y0, x1, y1] of shards) {
+    const m = new Set();
+    addLine(m, x0, y0, x1, y1, 1.1);
+    renderFossil(m, new Set(), TONE_AGED);
+  }
+
   // Embedded soil crumbs & hairline cracks overlapping fossil edges so they sit IN the strata
   const crumbs = [
     [48, 319, 34], [54, 324, 35], [78, 329, 35], [96, 314, 34], // T. rex skull edges
