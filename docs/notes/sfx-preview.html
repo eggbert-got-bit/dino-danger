@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dino Danger — SFX Preview</title>
+  <style>
+    :root {
+      --bg: #1b1714;
+      --panel: #2b241e;
+      --border: #5a4a3a;
+      --accent: #e59a3c;
+      --accent-hi: #f5b95b;
+      --text: #f5ebd6;
+      --muted: #b8a890;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      max-width: 860px;
+      margin: 0 auto 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.02em; }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+    .grid {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    button.sfx-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 14px 16px;
+      background: var(--panel);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.06s ease, border-color 0.1s ease, background 0.1s ease;
+    }
+    button.sfx-btn:hover {
+      border-color: var(--accent);
+      background: #352c24;
+    }
+    button.sfx-btn:active, button.sfx-btn.playing {
+      transform: translateY(1px);
+      border-color: var(--accent-hi);
+      background: #3f3327;
+    }
+    .name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--accent-hi);
+    }
+    .desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .meta {
+      font-size: 0.78rem;
+      color: #8f806c;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dino Danger — Retro SFX Preview</h1>
+    <div class="controls">
+      <label for="vol">Volume:</label>
+      <input id="vol" type="range" min="0" max="1" step="0.05" value="0.85" />
+      <span id="volVal">85%</span>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <script>
+    const SOUNDS = [
+      { id: 'tile_click',     label: 'Tile Click',     desc: 'Crisp retro stone/wood tap',          dur: '0.08s' },
+      { id: 'pickaxe_hit',    label: 'Pickaxe Hit',    desc: 'Metallic clink + rocky impact thud',  dur: '0.20s' },
+      { id: 'tile_shatter',   label: 'Tile Shatter',   desc: 'Crunchy stone crumble + shards',      dur: '0.38s' },
+      { id: 'card_flip',      label: 'Card Flip',      desc: 'Quick papery whoosh + snap',          dur: '0.17s' },
+      { id: 'points_gained',  label: 'Points Gained',  desc: 'Bright retro coin/chime arpeggio',    dur: '0.46s' },
+      { id: 'volcano_rumble', label: 'Volcano Rumble', desc: 'Deep rolling earth tremor',           dur: '1.15s' },
+      { id: 'meteor_boom',    label: 'Meteor Boom',    desc: 'Falling whistle into low explosion',  dur: '0.95s' },
+      { id: 'rare_shimmer',   label: 'Rare Shimmer',   desc: 'Sparkling crystal harp arpeggio',     dur: '0.88s' },
+      { id: 'swap_whoosh',    label: 'Swap Whoosh',    desc: 'Bidirectional pitch-sweep whoosh',    dur: '0.40s' },
+      { id: 'correct',        label: 'Correct',        desc: 'Upbeat 2-note major chime',           dur: '0.40s' },
+      { id: 'wrong',          label: 'Wrong',          desc: 'Gentle descending two-tone bonk',     dur: '0.44s' },
+      { id: 'win_fanfare',    label: 'Win Fanfare',    desc: 'Triumphant retro victory jingle',     dur: '1.38s' },
+    ];
+
+    const grid = document.getElementById('grid');
+    const vol = document.getElementById('vol');
+    const volVal = document.getElementById('volVal');
+
+    vol.addEventListener('input', () => {
+      volVal.textContent = Math.round(Number(vol.value) * 100) + '%';
+    });
+
+    for (const s of SOUNDS) {
+      const btn = document.createElement('button');
+      btn.className = 'sfx-btn';
+      btn.innerHTML =
+        `<span class="name">${s.label}</span>` +
+        `<span class="desc">${s.desc}</span>` +
+        `<span class="meta">${s.id}.wav · ${s.dur}</span>`;
+      btn.addEventListener('click', () => {
+        const audio = new Audio(`../../assets/audio/${s.id}.wav`);
+        audio.volume = Number(vol.value);
+        btn.classList.add('playing');
+        audio.addEventListener('ended', () => btn.classList.remove('playing'));
+        audio.play();
+      });
+      grid.appendChild(btn);
+    }
+  </script>
+</body>
+</html>
