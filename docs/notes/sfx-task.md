@@ -1,0 +1,3 @@
+# Sound effects
+
+Do the track described in docs/agents/w2-sfx.md (read docs/agents/common.md and w2-common.md too). Ignore the branch name `w2/sfx` there; you are on `adhoc/sfx`. Only create/edit the files that brief lists. Generate the sounds with Node (tools/audio_*.js), write WAVs to assets/audio/, and add a small preview page `docs/notes/sfx-preview.html` (relative paths to the WAVs, a button per sound) so the user can listen. Check each WAV's header/length with a script and keep the levels moderate (peak about -6 dB, no clipping). Do not edit project.godot or scripts/main.gd. Commit small, do not push. Finish with a summary.
