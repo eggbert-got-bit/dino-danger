@@ -14,8 +14,6 @@
     { "name": "ui-cards", "branch": "w2/ui-cards", "worktree": "w2-ui-cards", "brief": "w2-ui-cards.md",
       "owned": ["scripts/ui/draw_modal.gd", "scripts/ui/card_view.gd", "scripts/card_art.gd", "tests/ui/cards.gd", "docs/notes/ui-cards.md"], "tests": [ { "type": "script", "path": "tests/ui/cards.gd" } ] },
     { "name": "ui-results", "branch": "w2/ui-results", "worktree": "w2-ui-results", "brief": "w2-ui-results.md",
-      "owned": ["scripts/ui/results_screen.gd", "tests/ui/results.gd", "docs/notes/ui-results.md"], "tests": [ { "type": "script", "path": "tests/ui/results.gd" } ] },
-    { "name": "sfx", "branch": "w2/sfx", "worktree": "w2-sfx", "brief": "w2-sfx.md",
-      "owned": ["scripts/audio/*", "assets/audio/*", "tools/audio_*.js", "docs/notes/sfx.md"], "tests": [] }
+      "owned": ["scripts/ui/results_screen.gd", "tests/ui/results.gd", "docs/notes/ui-results.md"], "tests": [ { "type": "script", "path": "tests/ui/results.gd" } ] }
   ]
 }

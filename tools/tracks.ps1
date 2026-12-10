@@ -35,10 +35,11 @@ switch ($Action) {
         foreach ($t in $tracks) {
             $p = Wt $t
             if (-not (Test-Path $p)) { Write-Host "Missing worktree for $($t.name); run -Action setup first." -ForegroundColor Red; exit 1 }
-            Start-Process cmd -ArgumentList '/k', "call `"$repo\tools\agent_task.bat`" $($t.name) $($t.brief)" -WorkingDirectory $p
+            $logDir = Join-Path $env:TEMP 'dino-agents'; New-Item -ItemType Directory -Force $logDir | Out-Null
+            Start-Process cmd -WindowStyle Hidden -ArgumentList '/c', "call `"$repo\tools\agent_task.bat`" $($t.name) $($t.brief) > `"$logDir\$($t.name).log`" 2>&1" -WorkingDirectory $p
             Write-Host "launched: $($t.name)" -ForegroundColor Green
         }
-        Write-Host 'Agents run in their own windows; close a window to stop that agent.'
+        Write-Host 'Agents run hidden (no window, no focus steal). Logs: $env:TEMP\dino-agents\<track>.log. Stop one: end its cmd.exe in Task Manager.'
     }
     'status' {
         foreach ($t in $tracks) {
