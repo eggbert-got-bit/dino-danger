@@ -100,5 +100,13 @@
 - **Weakness**: Lava bombs landing in the lake lacked water interaction.
 - **Fix**: Added water impact physics in `drawLavaBombs`: brief bright hiss pixels on entry, expanding elliptical water ring ripples, rising dithered pale steam puffs, and a local shimmering lake reflection flicker under the splash; added `writeBombStrip` to `ui_bg_anim.js` to visually verify both rock and water landings.
 
+## Pass 24 — Clean organic fumarole steam wisps
+- **Weakness**: Secondary flank fumaroles drew large checkerboard-dithered circles that read as blocky squares on the left volcano slope.
+- **Fix**: Replaced the oversized checkerboard discs with slender, wavy 1–2 px rising steam wisps that fade cleanly against the dark basalt flank.
+
+## Pass 25 — Natural branching lava rivers without figure-8 crossover
+- **Weakness**: The left lava river branch started to the right of the main channel and crossed over it in an unnatural figure-8 loop.
+- **Fix**: Anchored both secondary branches directly to the main channel at `t = 0.34` and `t = 0.56` (`mainLeft(0.34)` / `mainLeft(0.56)`) so they diverge cleanly downhill into separate deltas.
+
 
 

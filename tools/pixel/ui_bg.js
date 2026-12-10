@@ -439,15 +439,18 @@ const lavaMask = new Uint8Array(W * H);
 
   // Carve 4 branching lava rivers that thin out downslope + glowing ember pools
   // lavaMask: 0=none, 1=bank glow, 2=cooled crust edge, 3=river orange edge, 4=molten core, 5=ember pool
+  const mainLeft = (t) => VOLC_X - 10 - t * 62 + Math.sin(t * 9.5) * 6.5 + Math.sin(t * 19) * 2.2;
+  const splitL = mainLeft(0.34);
+  const splitM = mainLeft(0.56);
   const rivers = [
     // Main left-center river
-    { fn: (t) => VOLC_X - 10 - t * 64 + Math.sin(t * 11) * 9 + Math.sin(t * 23) * 3, w0: 3.8, t0: 0.0, t1: 1.0 },
+    { fn: mainLeft, w0: 3.8, t0: 0.0, t1: 1.0 },
     // Center-right river
     { fn: (t) => VOLC_X + 13 + t * 40 + Math.sin(t * 9 + 1.5) * 7, w0: 2.8, t0: 0.0, t1: 1.0 },
-    // Left branch splitting off main river
-    { fn: (t) => VOLC_X - 24 - (t - 0.32) * 118 + Math.sin(t * 15) * 5, w0: 2.3, t0: 0.32, t1: 1.0 },
-    // Thin middle tendril splitting off main river lower down
-    { fn: (t) => VOLC_X - 42 + (t - 0.56) * 26 + Math.sin(t * 19) * 3, w0: 1.5, t0: 0.56, t1: 0.94 },
+    // Left branch splitting cleanly off main river at t=0.34 (no figure-8 crossover)
+    { fn: (t) => splitL - (t - 0.34) * 96 + Math.sin((t - 0.34) * 11) * 3.2, w0: 2.4, t0: 0.34, t1: 1.0 },
+    // Thin middle tendril splitting cleanly to the right off main river at t=0.56
+    { fn: (t) => splitM + (t - 0.56) * 28 + Math.sin((t - 0.56) * 15) * 2.2, w0: 1.5, t0: 0.56, t1: 0.94 },
   ];
 
   for (let y = VOLC_TOP + 3; y <= WATER_Y - 1; y++) {
@@ -735,20 +738,15 @@ function drawVolcano(buf, f, tNorm) {
     px(buf, v.x - 1, v.y, vp > 0.4 ? 21 : 20);
     px(buf, v.x, v.y, vp > 0.55 ? 22 : 21);
     px(buf, v.x + 1, v.y, 20);
-    // Rising wispy steam puffs (seamless 48-frame loop)
-    for (let k = 0; k < 5; k++) {
-      const age = (tNorm + v.ph + k / 5) % 1;
-      const sx = v.x + age * 14 + Math.sin(age * TAU * 2 + k) * 2.2;
-      const sy = v.y - 2 - age * 22;
-      const sr = 1.4 + age * 3.2;
-      const sc = age < 0.25 ? 13 : age < 0.65 ? 12 : 11;
-      for (let dy = -Math.ceil(sr); dy <= Math.ceil(sr); dy++) {
-        for (let dx = -Math.ceil(sr); dx <= Math.ceil(sr); dx++) {
-          if (dx * dx + dy * dy <= sr * sr && ((Math.round(sx + dx) + Math.round(sy + dy)) & 1) === (age > 0.5 ? 0 : 1)) {
-            px(buf, sx + dx, sy + dy, sc);
-          }
-        }
-      }
+    // Rising slender organic steam wisps (no blocky checkerboard squares)
+    for (let k = 0; k < 6; k++) {
+      const age = (tNorm + v.ph + k / 6) % 1;
+      const sx = v.x + age * 10 + Math.sin(age * TAU * 2 + k * 1.4) * 1.8;
+      const sy = v.y - 2 - age * 18;
+      const sc = age < 0.25 ? 13 : age < 0.62 ? 12 : 11;
+      px(buf, sx, sy, sc);
+      if (age < 0.72) px(buf, sx + 1, sy - 1, age < 0.4 ? 12 : 11);
+      if (age > 0.25 && age < 0.85 && (k & 1) === 0) px(buf, sx - 1, sy - 1, 11);
     }
   }
 }
