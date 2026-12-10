@@ -1,59 +1,288 @@
-// RARE CARD mockups ("Reveal it, or take 5 points?"): a mystery that could be good or bad. 70x64, 32 frames (64 exported), seamless.
-// Five concepts: A mystery egg on an altar, B amber with a shadow inside, C sealed stone door, D floating sun gem, E flipping stone card.
-const { helpers: { mk, disc, sparkle, rnd, backdrop }, PAL: EGGPAL, W, H, N } = require('./sprites_eggs.js');
+// RARE CARD ("Reveal it, or take 5 points?"): floating golden mystery gem with a pulsing ? above an ancient altar.
+// 70x64, 32-unit time base (64 frames exported at 16 fps = 4 s seamless loop).
+const { helpers: { mk, disc, rnd, backdrop, COMMON }, W, H, N } = require('./sprites_eggs.js');
 const TAU = Math.PI * 2;
-const Q = ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'];
-const glyph = (o, cx, cy, c, sc = 1) => { for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) if (Q[j][i] === '#') for (let a = 0; a < sc; a++) for (let b = 0; b < sc; b++) o.px(cx - 2 * sc + i * sc + a, cy - 3 * sc + j * sc + b, c); };
-// egg-shaped cel-shaded blob with 4 tone letters (light -> dark)
-function blob(o, cx, cy, rx, ry, t, sx = 1) { for (let y = -ry - 2; y <= ry + 2; y++) for (let x = -rx - 3; x <= rx + 3; x++) { const RX = rx + .5, RY = ry + .5, k = 1 + .16 * (y / RY), nx = x / (RX * k * sx), ny = y / RY, d = nx * nx + ny * ny; if (Math.pow(Math.abs(nx), 2.25) + Math.pow(Math.abs(ny), 2.25) > 1) continue;
-  const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, d))), lum = -(nx * .45 + ny * .6) + nz * .66; let tone = lum > .88 ? 0 : lum > .6 ? 1 : lum > .28 ? 2 : 3; if (d > .74 && nx * .6 + ny * .5 > .42) tone = Math.min(tone, 2); o.px(cx + x, cy + y, t[tone]); } }
-function slab(o, x0, x1, y0, y1) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const top = y === y0, bot = y === y1; o.px(x, y, top ? 'q0' : bot ? 'q3' : ((y - y0) % 4 === 0 && (x + y) % 7 === 0) ? 'q3' : y - y0 < 3 ? 'q1' : 'q2'); } }
-const wave = (f, k = 1, ph = 0) => Math.sin(f / N * TAU * k + ph);
 
-function sceneA(f, post) { const o = mk(); // mystery egg: night-dark shell with gold stars and a pulsing glowing ?
-  slab(o, 16, 54, 50, 56); slab(o, 21, 49, 46, 49);
-  const by = Math.round(wave(f, 1) * 1.2), cx = 35, cy = 29 + by; blob(o, cx, cy, 13, 17, ['v0', 'v1', 'v2', 'v3']);
-  for (let i = 0; i < 14; i++) { const a = rnd(i, 2) * TAU, r = Math.sqrt(rnd(i, 3)) * .8, x = Math.round(cx + Math.cos(a) * r * 11), y = Math.round(cy + Math.sin(a) * r * 15); if (!(Math.abs(x - cx) < 6 && Math.abs(y - cy) < 8)) o.px(x, y, (f / 2 + i) % 5 < 1 ? 'W' : 'Y'); }
-  const pu = .5 + .5 * wave(f, 2); glyph(o, cx, cy, pu > .5 ? 'W' : 'Y', 2);
-  post.push(() => { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + f / N * TAU * .5, L = 14 + (i % 2) * 6; for (let r = 20; r < 20 + L; r++) o.bpx(cx + Math.cos(a) * r * 1.1, cy + Math.sin(a) * r * .8, (r + i) % 3 ? 'gl' : 'gl2'); }
-    for (let k = 0; k < 3; k++) { const a = f / N * TAU + k * 2.1; o.px(cx + Math.cos(a) * 20, cy + Math.sin(a) * 6 + 8 + Math.sin(a) * 2, 'W'); } sparkle(o, 14, 20, f, 'W', 'Y'); sparkle(o, 57, 16, f + 11, 'W', 'Y'); });
-  return o; }
-function sceneB(f, post) { const o = mk(); // amber with a mystery silhouette that shifts; a sheen sweeps over it
-  slab(o, 18, 52, 51, 56); slab(o, 24, 46, 47, 50);
-  const cx = 35, cy = 30 + Math.round(wave(f, 1) * 1), rx = 14, ry = 18; blob(o, cx, cy, rx, ry, ['a0', 'a1', 'a2', 'a3']);
-  const sh = Math.round(wave(f, 1, 1) * 2); // silhouette
-  for (let y = -6; y <= 6; y++) for (let x = -9; x <= 9; x++) { const b1 = (x / 8) ** 2 + (y / 4.6) ** 2 <= 1, tail = x > 6 && Math.abs(y + (x - 7)) < 2 && x < 12, head = ((x + 7) / 3.2) ** 2 + ((y + 5) / 3) ** 2 <= 1, leg = (x === -3 || x === 3 || x === -2 || x === 4) && y >= 4 && y <= 8; if (b1 || tail || head || leg) o.px(cx + x + sh, cy + y + 2, y > 1 ? 'a4' : 'a5'); }
-  const s = ((f / N) * 2 - .5) % 1; const sx = -rx + s * (rx * 2 + ry * 2) - 8; for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) { const dd = x - (sx + y * .55 + ry * .3); if ((dd === 0 || dd === 1) && o.g[cy + y] && ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'].includes(o.g[cy + y][cx + x])) o.px(cx + x, cy + y, 'W'); }
-  for (let i = 0; i < 6; i++) o.px(cx + (rnd(i, 1) - .5) * 18, cy - 12 + rnd(i, 2) * 20, 'a0');
-  post.push(() => { sparkle(o, 18, 24, f + 3, 'W', 'Y'); sparkle(o, 54, 38, f + 17, 'W', 'Y'); sparkle(o, 50, 10, f + 9, 'W', 'Y'); });
-  return o; }
-function sceneC(f, post) { const o = mk(); // sealed temple gate: two stone doors, a gold medallion with ? at the seam; light leaks from the crack, it rattles, dust falls
-  const rat = (f >= 6 && f < 12) ? (Math.floor(f * 2) % 2 ? 1 : -1) : 0, x0 = 16 + rat, x1 = 54 + rat, top = 14, bot = 55, cx = 35 + rat, pu = .5 + .5 * wave(f, 1);
-  for (let y = top; y <= bot; y++) { const R = 9, inset = y < top + R ? Math.round(R - Math.sqrt(R * R - (top + R - y) ** 2)) : 0; for (let x = x0 + inset; x <= x1 - inset; x++) { const edge = x <= x0 + inset + 1 || x >= x1 - inset - 1 || y <= top + 1, seam = Math.abs(x - cx) <= 0, inner = x > x0 + 3 && x < x1 - 3 && y > top + 3; let c = edge ? (x < cx ? 'q0' : 'q1') : seam ? (pu > .5 ? 'Y' : 'g2') : !inner ? 'q1' : ((y - top) % 9 === 8 || ((x - x0) + (((y - top) / 9 | 0) % 2) * 6) % 12 === 11) ? 'q3' : (x + y) % 13 === 0 ? 'q1' : x < cx ? 'q2' : 'q3'; o.px(x, y, c); } }
-  for (let x = x0 - 3; x <= x1 + 3; x++) { o.px(x, bot + 1, 'q1'); o.px(x, bot + 2, 'q3'); }
-  disc(o, cx, 31, 8, 'g2'); disc(o, cx, 31, 6, 'g1'); for (let a2 = 0; a2 < 8; a2++) o.px(cx - 6 + a2, 26 + (a2 > 4 ? 0 : 0), 'g0'); glyph(o, cx, 31, pu > .5 ? 'W' : 'gd', 1);
-  for (const sd of [-1, 1]) { disc(o, cx + sd * 10, 46, 2, 'g1'); o.px(cx + sd * 10, 47, 'g3'); o.px(cx + sd * 10, 43, 'q0'); }
-  post.push(() => { const gl = pu > .5 ? 'gl2' : 'gl'; for (let r = 0; r < 5; r++) for (const sd of [-1, 1]) o.bpx(cx + sd * (9 + r), 31 + ((r * 2 + (f | 0)) % 3 - 1), gl); for (let y = top + 8; y < bot; y += 2) o.bpx(cx - 1, y, gl);
-    if (f >= 6 && f < 14) for (let i = 0; i < 5; i++) { const t = f - 6 - i * .4; if (t < 0) continue; o.px(x0 + 6 + i * 7, top + 12 + t * 3, 'q1'); } sparkle(o, 9, 24, f, 'W', 'Y'); sparkle(o, 62, 20, f + 13, 'W', 'Y'); });
-  return o; }
-function sceneD(f, post) { const o = mk(); // floating sun gem above a stone ring: facets catch light one after another, sparks orbit
-  slab(o, 18, 52, 52, 56); slab(o, 24, 46, 49, 51);
-  const bob = Math.round(wave(f, 1) * 2), cx = 35, cy = 29 + bob, hw = 13, hh = 17; const lit = Math.floor((f / N) * 5 * 2) % 5; // gem outline: top crown, girdle, pavilion
-  const half = (y) => y < -hh + 6 ? 5 + (y + hh) * 1.4 : hw - Math.max(0, (y - 4)) * (hw / (hh - 4)) * .98;
-  for (let y = -hh; y <= hh; y++) { const w = Math.max(0, Math.round(half(y))); for (let x = -w; x <= w; x++) { const fac = y < -hh + 6 ? (x < -w * .35 ? 1 : x > w * .35 ? 3 : 0) : y < 4 ? (x < -4 ? 1 : x > 4 ? 3 : 0) : (x < -2 ? 2 : x > 2 ? 3 : 1); let c = ['g0', 'g1', 'g2', 'g3'][fac === 0 ? 0 : fac === 1 ? 1 : fac === 2 ? 2 : 3]; if (fac === lit % 4 && (f / 2 | 0) % 2 === 0) c = 'W'; if (Math.abs(x) === w || y === -hh + 6 || y === 4) c = x < 0 ? 'g0' : 'g3'; o.px(cx + x, cy + y, c); } }
-  for (let y = -hh + 7; y < 3; y += 3) o.px(cx - 2, cy + y, 'W');
-  post.push(() => { for (let k = 0; k < 4; k++) { const a = f / N * TAU + k * TAU / 4, x = cx + Math.cos(a) * 22, y = cy + Math.sin(a) * 6 + 2; if (Math.sin(a) > 0 || Math.abs(x - cx) > 14) { o.px(x, y, 'W'); o.px(x + (Math.cos(a) > 0 ? -1 : 1), y, 'Y'); } } for (let x = -12; x <= 12; x++) o.bpx(cx + x, 47, (x + (f | 0)) % 4 ? 'gl' : 'gl2'); sparkle(o, 14, 14, f, 'W', 'Y'); sparkle(o, 57, 24, f + 15, 'W', 'Y'); sparkle(o, 52, 8, f + 7, 'W', 'Y'); });
-  return o; }
-const BACK = (u, v) => { const au = Math.abs(u), av = Math.abs(v); if (au > 11 || av > 16) return '.'; if (au >= 10 || av >= 15) return 'q0'; if (au === 8 && av < 13 || av === 13 && au < 9) return 'q3'; if (Math.abs(u) <= 2 && v >= -9 && v <= 3) { const j = v + 9, i = u + 2; if (Q[j] && j < 7 && i >= 0 && i < 5 && Q[j][i] === '#') return 'W'; } if (v >= 8 && v <= 12 && Math.abs(u) < 4) return (Math.abs(u) === 3 || v === 12) ? 'q3' : 'q1'; return (u + v) % 9 === 0 ? 'q1' : 'q2'; };
-const FRONT = (u, v) => { const au = Math.abs(u), av = Math.abs(v); if (au > 11 || av > 16) return '.'; if (au >= 10 || av >= 15) return 'g3'; const d = Math.abs(u) + Math.abs(v) * .7; if (d < 9) return d < 3 ? 'W' : d < 6 ? 'g0' : 'g1'; return (u + v) % 7 === 0 ? 'g0' : 'g2'; };
-function sceneE(f, post) { const o = mk(); // a stone card turns in the air: ? on the back, gold on the front; it floats above a stone step
-  slab(o, 20, 50, 54, 58); const bob = Math.round(wave(f, 2) * 1.5), cx = 35, cy = 27 + bob, th = f / N * TAU, c = Math.cos(th), hwid = Math.max(1, Math.round(12 * Math.abs(c)));
-  for (let y = -17; y <= 17; y++) for (let x = -hwid; x <= hwid; x++) { const u = x / hwid * 11.5, v = y * (16.5 / 17), col = (c >= 0 ? BACK : FRONT)(Math.round(u), Math.round(v)); if (col !== '.') o.px(cx + x, cy + y, col); }
-  const sw = 6 - Math.round(Math.abs(c) * 2); for (let x = -sw; x <= sw; x++) o.bpx(cx + x, 52, 'q3');
-  post.push(() => { for (let k = 0; k < 5; k++) { const p = (f / N * 2 + k / 5) % 1; o.px(cx + Math.sin(p * TAU + k * 1.7) * 18, cy + 14 - p * 34, p < .3 ? 'W' : p < .7 ? 'Y' : 'gl'); } sparkle(o, 12, 22, f, 'W', 'Y'); sparkle(o, 58, 18, f + 14, 'W', 'Y'); });
-  return o; }
-const EXTRA = { v0: '#6a58c8', v1: '#41349a', v2: '#251c6e', v3: '#130e42', q0: '#d8d2c4', q1: '#b4ac9c', q2: '#857d70', q3: '#554e46', a0: '#ffe9a0', a1: '#ffc040', a2: '#e08a18', a3: '#a85408', a4: '#4a2410', a5: '#2e1408', g0: '#fff7b8', g1: '#ffd23a', g2: '#e59a14', g3: '#a8600e', gd: '#6a3c06', gl2: '#ffe08a' };
-const scenes = [sceneA, sceneB, sceneC, sceneD, sceneE], tiers = [2, 3, 1, 4, 0], names = ['A_egg', 'B_amber', 'C_door', 'D_gem', 'E_card'];
-const sprites = scenes.map((sc) => (f = 0) => { const post = [], o = sc(f, post); o.outline('K'); post.forEach((fn) => fn()); backdrop(o, f, 3); return o.g; });
-const PAL = tiers.map((t) => ({ ...EGGPAL[t], ...EXTRA }));
-module.exports = { W, H, N, sprites, PAL, names, prefix: 'rare_', frames: 64 };
+// Bold 5x7 question mark glyph, drawn at 2x scale (10x14 px) for classroom readability.
+const Q = [
+  '.###.',
+  '#...#',
+  '....#',
+  '...#.',
+  '..#..',
+  '.....',
+  '..#..',
+];
+
+function drawGlyph(o, cx, cy, col, shadow) {
+  const sc = 2;
+  const ox = cx - 5, oy = cy - 7;
+  // Drop shadow 1px down-right for crisp contrast inside the mystic core
+  if (shadow) {
+    for (let j = 0; j < 7; j++) {
+      for (let i = 0; i < 5; i++) {
+        if (Q[j][i] !== '#') continue;
+        for (let b = 0; b < sc; b++) {
+          for (let a = 0; a < sc; a++) {
+            o.px(ox + i * sc + a + 1, oy + j * sc + b + 1, shadow);
+          }
+        }
+      }
+    }
+  }
+  for (let j = 0; j < 7; j++) {
+    for (let i = 0; i < 5; i++) {
+      if (Q[j][i] !== '#') continue;
+      for (let b = 0; b < sc; b++) {
+        for (let a = 0; a < sc; a++) {
+          o.px(ox + i * sc + a, oy + j * sc + b, col);
+        }
+      }
+    }
+  }
+}
+
+// Seamless 16-unit period 4-point sparkle (divides N=32 evenly).
+function sparkle16(o, x, y, f, phase, c1, c2) {
+  const t = (((f + phase) % 16) + 16) % 16;
+  if (t < 3 || t >= 13) return;
+  o.px(x, y, c1);
+  if (t >= 5 && t < 11) {
+    o.px(x + 1, y, c2); o.px(x - 1, y, c2);
+    o.px(x, y + 1, c2); o.px(x, y - 1, c2);
+  }
+  if (t >= 7 && t < 9) {
+    o.px(x + 2, y, c2); o.px(x - 2, y, c2);
+    o.px(x, y + 2, c2); o.px(x, y - 2, c2);
+  }
+}
+
+// Stepped ancient stone altar with gold trim.
+function drawAltar(o, f) {
+  const pulse = 0.5 + 0.5 * Math.sin((f / N) * TAU * 2);
+  // Lower wide stone step (y = 51..56, x = 14..56)
+  for (let y = 51; y <= 56; y++) {
+    for (let x = 14; x <= 56; x++) {
+      let c = y === 51 ? 'q0' : y === 56 ? 'q3' : y === 52 ? 'q1' : 'q2';
+      if (x === 14) c = 'q0';
+      else if (x === 56) c = 'q3';
+      else if (y > 51 && y < 56 && ((x + (y >= 54 ? 6 : 0)) % 10 === 0)) c = 'q3';
+      o.px(x, y, c);
+    }
+  }
+  // Upper stone plinth (y = 46..50, x = 21..49)
+  for (let y = 46; y <= 50; y++) {
+    for (let x = 21; x <= 49; x++) {
+      let c = y === 46 ? 'g1' : y === 50 ? 'q3' : y === 47 ? 'q0' : 'q2';
+      if (x === 21 && y > 46) c = 'q0';
+      else if (x === 49 && y > 46) c = 'q3';
+      o.px(x, y, c);
+    }
+  }
+  // Gold corner caps and center rune on upper plinth
+  for (const x of [21, 22, 48, 49]) o.px(x, 46, 'g0');
+  for (let x = 28; x <= 42; x++) {
+    o.px(x, 46, pulse > 0.5 ? 'g0' : 'g1');
+  }
+  // Small glowing rune dots on the stone face
+  for (const rx of [26, 35, 44]) {
+    o.px(rx, 48, pulse > 0.65 ? 'W' : 'g1');
+    o.px(rx, 49, 'g3');
+  }
+}
+
+// Faceted golden mystery gem with a deep cosmic core and pulsing ?
+function drawGem(o, cx, cy, f) {
+  const hw = 16; // max half-width at girdle
+  const hh = 18; // half-height (crown to tip)
+  const crownY = -11; // top table edge
+  const girdleY = -3; // widest point
+
+  // Half-width profile of the faceted gem
+  const halfW = (y) => {
+    if (y < crownY) {
+      // Top bevel from y = -18 to -11: width grows from 7 to 16
+      const t = (y + hh) / (crownY + hh);
+      return Math.round(7 + t * (hw - 7));
+    }
+    if (y <= girdleY) {
+      return hw;
+    }
+    // Tapered pavilion from y = -3 to +18: width shrinks from 16 to 0
+    const t = (y - girdleY) / (hh - girdleY);
+    return Math.max(0, Math.round(hw * (1 - t)));
+  };
+
+  // Periodic diagonal sheen sweep (once per 32-unit loop, continuous)
+  const sweepPhase = ((f / N) * 1.0) % 1;
+  const sweepPos = -34 + sweepPhase * 76;
+
+  // Draw outer golden faceted body
+  for (let y = -hh; y <= hh; y++) {
+    const w = halfW(y);
+    for (let x = -w; x <= w; x++) {
+      let c;
+      if (y === -hh) {
+        c = 'g0';
+      } else if (y < crownY) {
+        // Crown bevels: lit top-left, mid center, shaded right
+        c = x < -w * 0.35 ? 'g0' : x > w * 0.35 ? 'g2' : 'g1';
+      } else if (y <= girdleY) {
+        // Girdle band
+        c = x < -w * 0.4 ? 'g0' : x > w * 0.4 ? 'g3' : 'g1';
+      } else {
+        // Lower pavilion facets
+        const frac = w > 0 ? x / w : 0;
+        if (frac < -0.45) c = 'g1';
+        else if (frac < 0.25) c = 'g2';
+        else c = 'g3';
+      }
+
+      // Crisp facet edge lines
+      if (Math.abs(x) === w) {
+        c = x < 0 ? 'g0' : 'g3';
+      } else if (y === crownY || y === girdleY) {
+        c = x < 4 ? 'g0' : 'g2';
+      }
+
+      // Diagonal sheen glint across the gold
+      const diag = (x + y * 0.85) - sweepPos;
+      if (diag >= 0 && diag < 2.2) {
+        c = diag < 1.1 ? 'W' : 'g0';
+      }
+
+      o.px(cx + x, cy + y, c);
+    }
+  }
+
+  // Inner dark cosmic-violet window (faceted octagon/diamond inside the gold frame)
+  for (let y = -13; y <= 11; y++) {
+    const maxW = halfW(y) - 4;
+    if (maxW < 2) continue;
+    for (let x = -maxW; x <= maxW; x++) {
+      // Subtle radial depth inside the mystic core
+      const dist = Math.hypot(x / 10, (y + 1) / 11);
+      let c = dist < 0.45 ? 'v0' : dist < 0.78 ? 'v1' : 'v2';
+      if (Math.abs(x) === maxW || y === -13 || y === 11) {
+        c = 'v3'; // recessed inner bevel
+      }
+      // Subtle diagonal shimmer on the glass window too
+      const diag = (x + y * 0.85) - sweepPos;
+      if (diag >= 0 && diag < 1.5 && c !== 'v3') {
+        c = 'v0';
+      }
+      o.px(cx + x, cy + y, c);
+    }
+  }
+
+  // Tiny twinkling star specks inside the cosmic window
+  const stars = [[-6, -9], [7, -8], [-7, 2], [6, 4], [-3, 7], [4, -10]];
+  stars.forEach(([sx, sy], i) => {
+    const tw = (((f + i * 5) % 16) + 16) % 16;
+    if (tw < 4) o.px(cx + sx, cy + sy, tw < 2 ? 'W' : 'g0');
+  });
+
+  // Pulsing bold ? centered in the mystic window
+  const pulse = 0.5 + 0.5 * Math.sin((f / N) * TAU * 2);
+  const qCol = pulse > 0.72 ? 'W' : pulse > 0.32 ? 'g0' : 'g1';
+  drawGlyph(o, cx, cy - 1, qCol, 'v3');
+}
+
+function rareScene(f = 0) {
+  const o = mk();
+  const post = [];
+
+  const bob = Math.round(Math.sin((f / N) * TAU) * 2);
+  const cx = 35;
+  const cy = 24 + bob;
+
+  // 1. Foreground subjects: altar + floating mystery gem
+  drawAltar(o, f);
+  drawGem(o, cx, cy, f);
+
+  // 2. Dark cartoon outline around foreground subjects
+  o.outline('K');
+
+  // 3. Post-outline effects: mystic aura, orbiting golden motes (back & front), sparkles
+  post.push(() => {
+    // Soft pulsing golden aura behind the gem (drawn on empty cells only)
+    const auraR = 20 + Math.sin((f / N) * TAU * 2) * 2;
+    for (let y = 2; y < 48; y++) {
+      for (let x = 10; x < 60; x++) {
+        const d = Math.hypot(x - cx, (y - cy) * 0.95);
+        if (d < auraR && d > auraR - 6 && (x + y) % 2 === 0) {
+          o.bpx(x, y, 'gl');
+        } else if (d <= auraR - 6 && (x + y) % 2 === 0) {
+          o.bpx(x, y, (x + y) % 4 === 0 ? 'gl2' : 'gl');
+        }
+      }
+    }
+
+    // Orbiting golden motes: 4 sparks on a tilted 3D ellipse
+    for (let k = 0; k < 4; k++) {
+      const a = (f / N) * TAU + (k * TAU) / 4;
+      const ox = cx + Math.cos(a) * 23;
+      const oy = cy + 3 + Math.sin(a) * 6 + Math.cos(a) * 2;
+      const inFront = Math.sin(a) > 0;
+      const drawFn = inFront ? 'px' : 'bpx';
+      o[drawFn](ox, oy, 'W');
+      // 1px trailing tail
+      const aPrev = a - 0.16;
+      const tx = cx + Math.cos(aPrev) * 23;
+      const ty = cy + 3 + Math.sin(aPrev) * 6 + Math.cos(aPrev) * 2;
+      o[drawFn](tx, ty, 'Y');
+    }
+
+    // Seamless 16-period 4-point sparkles
+    sparkle16(o, 13, 13, f, 0, 'W', 'Y');
+    sparkle16(o, 57, 15, f, 4, 'W', 'Y');
+    sparkle16(o, 15, 38, f, 8, 'W', 'Y');
+    sparkle16(o, 55, 36, f, 12, 'W', 'Y');
+  });
+
+  post.forEach((fn) => fn());
+
+  // 4. Shared Dino Island backdrop (pass n=0 so only our seamless sparkles are drawn)
+  backdrop(o, f, 0);
+
+  return o.g;
+}
+
+const RARE_PAL = {
+  ...COMMON,
+  // Royal twilight sky so the gold gem pops from the back of the room
+  bg: '#3b2a7e',
+  s0: '#3b2a7e',
+  s1: '#6544ad',
+  s2: '#9b62c8',
+  s3: '#e5a8d8',
+  // Gold aura
+  gl: '#f7d27a',
+  gl2: '#fff2b0',
+  // Gold gem ramp
+  g0: '#fff7b8',
+  g1: '#ffd23a',
+  g2: '#e59a14',
+  g3: '#a8600e',
+  // Cosmic violet core
+  v0: '#7a62e0',
+  v1: '#4935a8',
+  v2: '#271a6e',
+  v3: '#140c40',
+  // Ancient stone altar
+  q0: '#e0dad0',
+  q1: '#b8b0a2',
+  q2: '#857d70',
+  q3: '#524b43',
+};
+
+module.exports = {
+  W,
+  H,
+  N,
+  sprites: [rareScene],
+  PAL: [RARE_PAL],
+  names: ['card'],
+  prefix: 'rare_',
+  frames: 64,
+};
