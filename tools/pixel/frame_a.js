@@ -14,7 +14,9 @@ const TYPES = {
   egg: { bg: "#a3e635", t: ["#f0ffc0", "#b7f04a", "#78b21e", "#3b5e0c"], tooth: "#fffbe8", gem: ["#fff7a0", "#ffd23a", "#c98a10"] },
   volcano: { bg: "#7c2d12", t: ["#ffc07a", "#fb7a1a", "#b8420c", "#4a1a05"], tooth: "#ffe9c4", gem: ["#ffe08a", "#ff5a2a", "#a01c0c"] },
   meteor: { bg: "#fb923c", t: ["#fff3b8", "#ffcf6a", "#d9731f", "#7a3410"], tooth: "#fffbe8", gem: ["#e0f4ff", "#6ab4f0", "#2f6fb8"] } };
-function draw(ty) {
+const VARIANTS = { spine: { top: "plates", ring: "scales", edge: "teeth" }, jungle: { top: "leaves", ring: "vine", edge: "beads" }, shell: { top: "shell", ring: "cracks", edge: "beads" } };
+function draw(ty, vn = "spine") {
+  const V = VARIANTS[vn];
   const g = Array.from({ length: H }, () => Array(W).fill(null)), px = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) g[y][x] = c; };
   const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c); };
   const [l, m, d, dd] = ty.t, WX0 = WIN.x - 3, WX1 = WIN.x + WIN.w + 2, WY0 = WIN.y - 3, WY1 = WIN.y + WIN.h + 2;
@@ -27,16 +29,19 @@ function draw(ty) {
     if (ring) { if (lit) c = e === 0 ? dd : e === 1 ? l : e === 2 ? l : e === 3 ? (chk(x, y) ? l : m) : e === 4 ? m : e === 5 ? (chk(x, y) ? m : d) : e < 9 ? m : (chk(x, y) ? m : d);
       else c = e === 0 ? dd : e === 1 ? m : e === 2 ? m : e === 3 ? (chk(x, y) ? m : d) : e === 4 ? d : e === 5 ? (chk(x, y) ? d : dd) : e < 9 ? d : dd; }
     px(x, y, c); }
+  if (V.ring === "scales") {
   // PASS 2: hide: staggered scales on the ring (lit upper-left pixel, dark lower seam)
   for (let y = Y0 + 2; y <= Y1 - 2; y++) for (let x = X0 + 2; x <= X1 - 2; x++) { if (cut(x, y) || g[y][x] === null) continue; const e = Math.min(x - X0, X1 - x, y - Y0, Y1 - y); if (e < 2 || e > 7) continue; if (x >= X0 + 6 && x <= X1 - 6 && y >= PLQ.y - 4) continue;
     const sy = (y - Y0) % 4, sx = (x - X0 + (Math.floor((y - Y0) / 4) % 2) * 2) % 4, cur = g[y][x]; if (sy === 3 && sx !== 3) g[y][x] = cur === l ? m : cur === m ? d : cur === d ? dd : cur; else if (sy === 0 && sx === 1 && e > 2) g[y][x] = cur === m ? l : cur === d ? m : cur; }
-  // PASS 3: hide spots: dark blotches with a lit rim, scattered deterministically
+  }
+  if (V.ring === "scales") // PASS 3: hide spots: dark blotches with a lit rim, scattered deterministically
   for (let i = 0; i < 12; i++) { const side = i % 4, t = rnd(i, 1); let x, y; if (side === 0) { x = X0 + 3; y = Y0 + 14 + t * 80; } else if (side === 1) { x = X1 - 3; y = Y0 + 14 + t * 80; } else if (side === 2) { x = X0 + 14 + t * 70; y = Y0 + 4; } else { x = X0 + 10 + t * 76; y = Y1 - 3; }
     if (side < 2 && y > PLQ.y - 8) continue; if (side === 3 && Math.abs(x - 50) < 8) continue; if (side === 2 && x > 22 && x < 78) continue; x = Math.round(x); y = Math.round(y); px(x, y, dd); px(x + 1, y, d); px(x, y + 1, d); px(x - 1, y - 1, l); }
   // PASS 4: teeth around the window (tips point inward), cream with a shaded far side, plus a dark root line
   const tooth = (s0, s1, fn) => { for (let s = s0; s <= s1; s++) { const k = (s - s0) % 6, h = k === 0 || k === 5 ? 0 : k === 1 || k === 4 ? 1 : 2; for (let j = 0; j <= h; j++) fn(s, j, k < 3 ? ty.tooth : "#d3cbb0", j === h); } };
-  tooth(WX0, WX1, (s, j, c) => px(s, WY0 - 1 - j, c)); tooth(WX0, WX1, (s, j, c) => px(s, WY1 + 1 + j, c));
-  tooth(WY0, WY1, (s, j, c) => { if (j <= 1) px(WX0 - 1 - j, s, c); }); tooth(WY0, WY1, (s, j, c) => { if (j <= 1) px(WX1 + 1 + j, s, c); });
+  if (V.edge === "teeth") { tooth(WX0, WX1, (s, j, c) => px(s, WY0 - 1 - j, c)); tooth(WX0, WX1, (s, j, c) => px(s, WY1 + 1 + j, c));
+  tooth(WY0, WY1, (s, j, c) => { if (j <= 1) px(WX0 - 1 - j, s, c); }); tooth(WY0, WY1, (s, j, c) => { if (j <= 1) px(WX1 + 1 + j, s, c); }); }
+  else { const bead = (x, y, i) => { px(x, y, i % 2 ? ty.gem[1] : ty.tooth); px(x, y - 0, i % 2 ? ty.gem[1] : ty.tooth); }; for (let x = WX0 + 4, i = 0; x <= WX1 - 4; x += 4, i++) { bead(x, WY0 - 2, i); bead(x, WY1 + 2, i); px(x, WY0 - 3, dd); px(x, WY1 + 3, dd); } for (let y = WY0 + 4, i = 0; y <= WY1 - 4; y += 4, i++) { bead(WX0 - 2, y, i); bead(WX1 + 2, y, i); } }
   // PASS 5: window frame and hole, with a soft inner shadow (top and left) drawn as translucent pixels over the art
   for (let y = WY0; y <= WY1; y++) for (let x = WX0; x <= WX1; x++) { const e = Math.min(x - WX0, WX1 - x, y - WY0, WY1 - y); let c = null;
     if (e === 0) c = K; else if (e === 1) c = dd; else if (e === 2) c = (x < (WX0 + WX1) / 2 && y < (WY0 + WY1) / 2) || x < WX0 + 4 || y < WY0 + 4 ? m : l; else { const u = x - (WX0 + 3), v = y - (WY0 + 3); const sh = Math.max(u < 3 ? 3 - u : 0, v < 3 ? 3 - v : 0); if (sh > 0) c = "#000000" + ["", "18", "30", "4a"][sh]; }
@@ -53,10 +58,18 @@ function draw(ty) {
   box(PX, RUL.y, PW, RUL.h, ty.bg, l, d, null);
   for (let j = 2; j < RUL.h - 2; j++) for (let i = 2; i < PW - 2; i++) { const ex = Math.min(i - 2, PW - 3 - i), ey = Math.min(j - 2, RUL.h - 3 - j); if (ex + ey < 3 && chk(i, j)) px(PX + i, RUL.y + j, d + "38"); }
   const FOOT = ["x.x.x", "x.x.x", ".xxx.", ".xxx."]; [[39, 1], [47, 0], [55, 1]].forEach(([fx, dy]) => FOOT.forEach((r, j) => [...r].forEach((c, i) => c === "x" && px(fx + i, RUL.y + RUL.h - 8 + dy + j, d))));
+    if (V.ring === "vine") { for (let t = 0; t < 70; t++) { const y = Y0 + 12 + t * 1.5; if (y > PLQ.y - 8) break; for (const [bx, ph] of [[X0 + 3, 0], [X1 - 3, 3]]) { const x = bx + Math.round(Math.sin(t / 4 + ph) * 1.4); px(x, y, "#2a6d2c"); if (t % 7 === 3) { px(x + (ph ? -2 : 2), y, "#4fb04a"); px(x + (ph ? -3 : 3), y - 1, "#4fb04a"); px(x + (ph ? -2 : 2), y + 1, "#2a6d2c"); } } }
+    for (let x = X0 + 12, t = 0; x < X1 - 10; x += 1, t++) { if (Math.abs(x - 50) < 6) continue; const y = Y1 - 3 + Math.round(Math.sin(t / 3) * 1.2); px(x, y, "#2a6d2c"); if (t % 8 === 4) { px(x, y - 2, "#4fb04a"); px(x + 1, y - 2, "#4fb04a"); px(x - 1, y + 2, "#2a6d2c"); } } }
+  if (V.ring === "cracks") { const crack = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let k = 0; k <= n; k++) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n); px(x + 1, y + 1, dd); px(x, y, ty.gem[0]); } } };
+    crack([[X0 + 2, 34], [X0 + 4, 40], [X0 + 2, 46], [X0 + 4, 52]]); crack([[X1 - 2, 62], [X1 - 4, 68], [X1 - 2, 76], [X1 - 4, 82]]); crack([[X0 + 3, 114], [X0 + 5, 120], [X0 + 3, 126]]); crack([[X1 - 3, 98], [X1 - 5, 106], [X1 - 3, 112]]); crack([[30, Y0 + 3], [33, Y0 + 5], [37, Y0 + 3], [40, Y0 + 5]]); crack([[62, Y1 - 3], [65, Y1 - 5], [69, Y1 - 3]]); }
+  if (V.top === "leaves") { const frond = (cx, len, dir, hh) => { for (let k = 0; k < len; k++) { const x = cx + dir * k, y = Y0 + 2 - Math.round(hh * Math.sin(k / len * Math.PI * .75) * (1 - k / (len * 1.6))); for (let w = 0; w < 3; w++) px(x, y + w - 1 + (k > len / 2 ? 1 : 0), w === 0 ? "#6fd45a" : w === 1 ? "#3f9b3a" : "#2a6d2c"); if (k % 3 === 1) { px(x, y - 2, "#6fd45a"); px(x, y + 3, "#2a6d2c"); } } };
+    for (const [cx, len, hh] of [[50, 18, 13], [30, 14, 8], [70, 14, 8]]) { frond(cx, len, -1, hh); frond(cx, len, 1, hh); } for (let k = 0; k < 4; k++) rect(49, Y0 - k, 2, 1, "#6a4a22"); }
+  if (V.top === "shell") { const shard = (cx, h, w) => { for (let j = 0; j < h; j++) { const half = Math.round(w / 2 * (1 - j / (h + 1))); for (let i = -half; i <= half; i++) px(cx + i, Y0 + 1 - j, i < -half / 3 ? "#fffbe8" : i > half / 3 ? "#cdbd92" : "#f1e7c9"); } if (h > 3) px(cx - 1, Y0 + 1 - Math.round(h / 2), ty.t[2]); };
+    [[14, 4, 8], [22, 8, 9], [31, 5, 7], [40, 10, 9], [50, 7, 6], [60, 11, 9], [69, 6, 7], [78, 9, 9], [86, 4, 7]].forEach(([cx, h, w]) => shard(cx, h, w)); for (const x of [26, 44, 64, 82]) px(x, Y0 - 2, ty.t[2]); }
   // PASS 9: spine plates: banded two-tone, lit left, shaded right, a centre ridge, and a glint on each tip
   const plate = (cx, h, w) => { for (let j = 0; j < h; j++) { const half = Math.max(0, Math.round(w / 2 * Math.pow((j + 1) / h, .8))), y = Y0 + 2 - h + j; for (let i = -half; i <= half; i++) { let c = i < -half / 3 ? l : i > half / 3 ? d : m; if (j % 5 === 4 && j < h - 1) c = c === l ? m : c === m ? d : dd; px(cx + i, y, c); } if (half > 1) px(cx, y, j % 4 === 3 ? d : l); }
     for (let i = -Math.round(w / 2); i <= Math.round(w / 2); i++) px(cx + i, Y0 + 2, dd); px(cx - 1, Y0 + 3 - h, "#ffffff"); };
-  [[18, 5, 7], [29, 8, 9], [40, 11, 10], [50, 13, 11], [60, 11, 10], [71, 8, 9], [82, 5, 7]].forEach(([cx, h, w]) => plate(cx, h, w));
+  if (V.top === "plates") [[18, 5, 7], [29, 8, 9], [40, 11, 10], [50, 13, 11], [60, 11, 10], [71, 8, 9], [82, 5, 7]].forEach(([cx, h, w]) => plate(cx, h, w));
   // PASS 10: corner rivets, glints, and the bottom gem
   for (const [x, y] of [[X0 + 3, Y0 + 3], [X1 - 3, Y0 + 3], [X0 + 3, Y1 - 3], [X1 - 3, Y1 - 3]]) { rect(x - 1, y - 1, 3, 3, l); px(x, y, m); px(x + 1, y + 1, d); px(x - 1, y - 1, "#ffffff"); }
   for (const [x, y] of [[X0 + 3, 56], [X1 - 3, 56], [X0 + 3, 126], [X1 - 3, 126]]) { rect(x - 1, y - 1, 3, 3, m); px(x - 1, y - 1, l); px(x + 1, y + 1, dd); }
@@ -65,6 +78,6 @@ function draw(ty) {
   const o = g.map((r) => r.slice()); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === null && !(x > WX0 && x < WX1 && y > WY0 && y < WY1)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = g[y + dy] && g[y + dy][x + dx]; if (v && v !== K && v.length === 7) { o[y][x] = K; break; } }
   return o;
 }
-if (require.main === module) { const out = process.argv[2] || "assets/pixel/frames"; fs.mkdirSync(out, { recursive: true });
-  for (const [tn, ty] of Object.entries(TYPES)) { const g = draw(ty), buf = Buffer.alloc(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = g[y][x]; if (c) { const v = rgba(c), o = (y * W + x) * 4; buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = v[3]; } } fs.writeFileSync(`${out}/frame_${tn}.png`, png(W, H, buf)); } console.log("ok", out); }
-module.exports = { draw, TYPES, W, H, WIN, PLQ, RUL };
+if (require.main === module) { const out = process.argv[2] || "assets/pixel/frames", only = process.argv[3]; fs.mkdirSync(out, { recursive: true });
+  for (const vn of only ? [only] : ["spine"]) for (const [tn, ty] of Object.entries(TYPES)) { const g = draw(ty, vn), buf = Buffer.alloc(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = g[y][x]; if (c) { const v = rgba(c), o = (y * W + x) * 4; buf[o] = v[0]; buf[o + 1] = v[1]; buf[o + 2] = v[2]; buf[o + 3] = v[3]; } } fs.writeFileSync(`${out}/frame_${vn === "spine" ? "" : vn + "_"}${tn}.png`, png(W, H, buf)); } console.log("ok", out); }
+module.exports = { VARIANTS, draw, TYPES, W, H, WIN, PLQ, RUL };
