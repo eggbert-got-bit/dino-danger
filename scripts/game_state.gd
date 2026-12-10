@@ -15,9 +15,10 @@ var scores: Array[int] = []
 var turn: int = 0
 var pending: int = 0
 var used: Dictionary = {}
+var letter_count: int = LETTERS.length()
 
 
-func setup(team_names: Array[String]) -> void:
+func setup(team_names: Array[String], p_letter_count: int = LETTERS.length()) -> void:
     names = team_names.duplicate()
     scores.clear()
     for _i in names.size():
@@ -25,10 +26,11 @@ func setup(team_names: Array[String]) -> void:
     turn = 0
     pending = 0
     used.clear()
+    letter_count = clampi(p_letter_count, 1, LETTERS.length())
 
 
 func letters_left() -> int:
-    return LETTERS.length() - used.size()
+    return letter_count - used.size()
 
 
 ## Returns {"kind": "point"|"hazard"|"all"|"change"|"rare", "value": int}.
