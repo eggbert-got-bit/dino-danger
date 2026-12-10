@@ -16,18 +16,37 @@ const HOLD = 2, HIT1 = 7, HIT2 = 13, BURST = 15, BURSTLEN = 10, SETTLE = 12, FRA
 const PA = { 2: [300, 8], 3: [288, 3], 4: [282, 0], 5: [255, 0], 6: [236, 0], 7: [225, 0], 8: [236, 0], 9: [256, 0], 10: [274, 0], 11: [252, 0], 12: [230, 0], 13: [225, 0], 14: [225, 0],
   15: [232, 1], 16: [252, 5], 17: [278, 11], 18: [300, 20] };
 const SHAKE = { 7: [1, 1], 8: [-1, 0], 13: [2, 2], 14: [-2, 0] };
+// ---- pickaxe design 3 "Heavy Prospecting": mahogany handle with red cord wrap, chunky polished steel head, spikes curving down, steel collar
+const D = { wood: ["#9e5536", "#6e341d", "#421d0e"], grip: ["#b34a2d", "#7d2e19", "#4a190c"], steel: ["#ffffff", "#c8d4e3", "#79879c", "#424b5c"], collar: ["#dce4f0", "#8996ab", "#4e586b"], headLen: 10, curve: .044, baseThick: 4.8, handleLen: 29, uHead: 29 * .34 };
+const HEAD_SHIFT = 20 - D.uHead;   // design is centred on its head; the animation keeps the head ~20 along the handle from the pivot
+function pickPx(u, v, uLit, vLit) {   // u along handle towards head (design space), v across
+  const uGrip = -D.handleLen * .52, uHead = D.uHead, uTop = uHead + 2.6; let c = null;
+  if (u >= uGrip && u <= uTop) {
+    const t = (u - uGrip) / (uTop - uGrip); let hw = 1.45 + t * .45; if (u < uGrip + 2.2) hw += .25;
+    if (Math.abs(v) <= hw) {
+      const lit = v * (vLit >= 0 ? 1 : -1); let pal = D.wood;
+      if (u < uGrip + 9) pal = Math.floor((u - uGrip + v * .5) / 1.8) % 2 === 0 ? D.grip : D.wood;
+      c = lit > .35 ? pal[0] : lit < -.35 ? pal[2] : pal[1];
+    }
+  }
+  if (Math.abs(v) <= D.headLen) {
+    const frac = Math.abs(v) / D.headLen, uc = uHead - D.curve * v * v, th = D.baseThick * (1 - frac * .78) + .55;
+    if (Math.abs(u - uc) <= th / 2) { const lit = (u - uc) / (th / 2) * (uLit >= 0 ? 1 : -1); c = lit > .38 ? D.steel[0] : lit < 0 ? (lit < -.38 ? D.steel[3] : D.steel[2]) : D.steel[1]; }
+  }
+  if (u >= uHead - 3.2 && u <= uHead + 2.2 && Math.abs(v) <= 2.9) { const l = v * (vLit >= 0 ? 1 : -1) * .5 + (u - uHead) * (uLit >= 0 ? 1 : -1) * .3; c = l > .4 ? D.collar[0] : l < -.4 ? D.collar[2] : D.collar[1]; }
+  if (u > uHead + 2.1 && u <= uHead + 3 && Math.abs(v) <= 1.3) c = D.wood[1];
+  return c;
+}
 function drawPick(g, ang, off) {
+  const LX = -.7071, uLit = Math.cos(ang * Math.PI / 180) * LX + Math.sin(ang * Math.PI / 180) * LX, vLit = -Math.sin(ang * Math.PI / 180) * LX + Math.cos(ang * Math.PI / 180) * LX;   // light from top-left
   const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;       // u along handle (towards head), v across
-  const tip = [31, -11.4], tx = 16 - (tip[0] * ux + tip[1] * vx), ty = 16 - (tip[0] * uy + tip[1] * vy);   // pivot such that a head tip touches the tile centre at 225deg
+  const tip = [HEAD_SHIFT + D.uHead - D.curve * D.headLen * D.headLen, -D.headLen], tx = 16 - (tip[0] * ux + tip[1] * vx), ty = 16 - (tip[0] * uy + tip[1] * vy);   // pivot such that a head tip touches the tile centre at 225deg
   const base = 225 * Math.PI / 180, bux = Math.cos(base), buy = Math.sin(base), bvx = -buy, bvy = bux;
   const px = 16 - (tip[0] * bux + tip[1] * bvx) + off * .7, py = 16 - (tip[0] * buy + tip[1] * bvy) + off * .7;
   const L = []; for (let y = 0; y < M; y++) L.push(Array(M).fill(null));
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
     const dx = x - PAD - px, dy = y - PAD - py, u = dx * ux + dy * uy, v = dx * vx + dy * vy; let c = null;
-    if (u >= -4 && u <= 19 && Math.abs(v) <= 1.7) { c = v < -.6 ? "#c88a4e" : v > .7 ? "#5e3a1c" : "#9a6636"; if (u < 3 && Math.floor((u + 4) / 2.2) % 2 === 1) c = v < -.6 ? "#8a5a30" : "#4a2f16"; }     // grip wraps
-    if (u >= 15 && u <= 19.5 && Math.abs(v) <= 2.7) c = u < 17 ? "#8d939e" : "#4a505e";                                                                                   // iron collar
-    const uc = 20 + v * v / 11, t = 5.6 * (1 - Math.abs(v) / 12.2) + 1;
-    if (Math.abs(v) <= 11.6 && Math.abs(u - uc) <= t / 2) c = u < uc - t * .22 ? "#f4f6fa" : u > uc + t * .18 ? "#555b6a" : "#aeb4c0";
+    c = pickPx(u - HEAD_SHIFT, v, uLit, vLit);
     if (c) L[y][x] = c;
   }
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (!L[y][x]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L[y + dy] && L[y + dy][x + dx] && L[y + dy][x + dx] !== K) { L[y][x] = K; break; }
