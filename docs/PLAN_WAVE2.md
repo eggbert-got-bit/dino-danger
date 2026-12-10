@@ -45,7 +45,9 @@ Dependencies: ui-board, ui-setup, ui-question, ui-cards and ui-results call `UiT
 ## Wave 2 gate
 A full game plays start to finish in the new look with no flat placeholder panels left, selftest passes, and nothing is unreadable from the back of the room.
 
-## Open decisions for the owner
-- Pickaxe design (A iron, B stone-age, C bone, D claw) for the dig animation; recommendation C.
-- Whether the title screen gets an animated logo (ammonite or volcano) or stays static.
-- Whether to add a sound toggle on the title screen.
+## Decisions made
+- Pickaxe: design 3 (modern steel pick, red-brown handle), already in `tools/pixel/ui_dig_pick.js` and `assets/ui/dig_pick_sheet.png`.
+- Title: layout A with an animated logo (dino head and egg).
+- Sound toggle on the title screen: yes (signal `sound_toggled`, wired to `Sfx.muted` at integration).
+- Misclick undo on Correct / Wrong: yes, 3 s undo window inside the question modal.
+- Letter count is one setting; board layout uses the fewest-rows rule with a centred last row.
