@@ -16,7 +16,16 @@ const HOLD = 2, HIT1 = 7, HIT2 = 13, BURST = 15, BURSTLEN = 10, SETTLE = 12, FRA
 const PA = { 2: [300, 8], 3: [288, 3], 4: [282, 0], 5: [255, 0], 6: [236, 0], 7: [225, 0], 8: [236, 0], 9: [256, 0], 10: [274, 0], 11: [252, 0], 12: [230, 0], 13: [225, 0], 14: [225, 0],
   15: [232, 1], 16: [252, 5], 17: [278, 11], 18: [300, 20] };
 const SHAKE = { 7: [1, 1], 8: [-1, 0], 13: [2, 2], 14: [-2, 0] };
-function drawPick(g, ang, off) {
+const PICK_HEADS = {
+  // Design A: classic curved iron pickaxe head (swap or add designs here)
+  iron(u, v) {
+    const uc = 20 + v * v / 11, t = 5.6 * (1 - Math.abs(v) / 12.2) + 1;
+    if (Math.abs(v) <= 11.6 && Math.abs(u - uc) <= t / 2) return u < uc - t * .22 ? "#f4f6fa" : u > uc + t * .18 ? "#555b6a" : "#aeb4c0";
+    return null;
+  },
+};
+function drawPick(g, ang, off, head = "iron") {
+  const headFn = PICK_HEADS[head] || PICK_HEADS.iron;
   const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;       // u along handle (towards head), v across
   const tip = [31, -11.4], tx = 16 - (tip[0] * ux + tip[1] * vx), ty = 16 - (tip[0] * uy + tip[1] * vy);   // pivot such that a head tip touches the tile centre at 225deg
   const base = 225 * Math.PI / 180, bux = Math.cos(base), buy = Math.sin(base), bvx = -buy, bvy = bux;
@@ -26,8 +35,8 @@ function drawPick(g, ang, off) {
     const dx = x - PAD - px, dy = y - PAD - py, u = dx * ux + dy * uy, v = dx * vx + dy * vy; let c = null;
     if (u >= -4 && u <= 19 && Math.abs(v) <= 1.7) { c = v < -.6 ? "#c88a4e" : v > .7 ? "#5e3a1c" : "#9a6636"; if (u < 3 && Math.floor((u + 4) / 2.2) % 2 === 1) c = v < -.6 ? "#8a5a30" : "#4a2f16"; }     // grip wraps
     if (u >= 15 && u <= 19.5 && Math.abs(v) <= 2.7) c = u < 17 ? "#8d939e" : "#4a505e";                                                                                   // iron collar
-    const uc = 20 + v * v / 11, t = 5.6 * (1 - Math.abs(v) / 12.2) + 1;
-    if (Math.abs(v) <= 11.6 && Math.abs(u - uc) <= t / 2) c = u < uc - t * .22 ? "#f4f6fa" : u > uc + t * .18 ? "#555b6a" : "#aeb4c0";
+    const hc = headFn(u, v);
+    if (hc) c = hc;
     if (c) L[y][x] = c;
   }
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (!L[y][x]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L[y + dy] && L[y + dy][x + dx] && L[y + dy][x + dx] !== K) { L[y][x] = K; break; }
@@ -64,5 +73,5 @@ function gif(out, S = 6) {
   frames.forEach((px, i) => { parts.push(Buffer.from([0x21, 0xF9, 4, 0, i < HOLD ? 7 : i === HIT1 || i === HIT2 ? 6 : 4, 0, 0, 0])); const id = Buffer.alloc(10); id[0] = 0x2C; id.writeUInt16LE(SW, 5); id.writeUInt16LE(SW, 7); parts.push(id, Buffer.from([8]), sub(lzw(px))); });
   parts.push(Buffer.from([0x3B])); fs.writeFileSync(out, Buffer.concat(parts));
 }
-module.exports = { frame, FRAMES, M, PAD };
+module.exports = { frame, sheet, gif, drawPick, PICK_HEADS, FRAMES, M, PAD };
 if (require.main === module) { const out = process.argv[2] || "assets/ui/fossil"; fs.mkdirSync(out, { recursive: true }); sheet(out + "/dig_pick_sheet.png"); gif(out + "/dig_pick_preview.gif"); console.log("ok", FRAMES, "frames", M + "px"); }
