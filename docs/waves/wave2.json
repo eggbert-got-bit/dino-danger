@@ -1,0 +1,21 @@
+{
+  "wave": 2,
+  "base_branch": "main",
+  "regression": { "selftest": true },
+  "tracks": [
+    { "name": "ui-theme", "branch": "w2/ui-theme", "worktree": "w2-ui-theme", "brief": "w2-ui-theme.md",
+      "owned": ["scripts/ui/ui_theme.gd", "assets/ui/theme/*", "docs/notes/ui-theme.md"], "tests": [] },
+    { "name": "ui-board", "branch": "w2/ui-board", "worktree": "w2-ui-board", "brief": "w2-ui-board.md",
+      "owned": ["scripts/ui/board_screen.gd", "tests/ui/board.gd", "docs/notes/ui-board.md"], "tests": [ { "type": "script", "path": "tests/ui/board.gd" } ] },
+    { "name": "ui-setup", "branch": "w2/ui-setup", "worktree": "w2-ui-setup", "brief": "w2-ui-setup.md",
+      "owned": ["scripts/ui/setup_screen.gd", "tests/ui/setup.gd", "docs/notes/ui-setup.md"], "tests": [ { "type": "script", "path": "tests/ui/setup.gd" } ] },
+    { "name": "ui-question", "branch": "w2/ui-question", "worktree": "w2-ui-question", "brief": "w2-ui-question.md",
+      "owned": ["scripts/ui/question_modal.gd", "tests/ui/question.gd", "docs/notes/ui-question.md"], "tests": [ { "type": "script", "path": "tests/ui/question.gd" } ] },
+    { "name": "ui-cards", "branch": "w2/ui-cards", "worktree": "w2-ui-cards", "brief": "w2-ui-cards.md",
+      "owned": ["scripts/ui/draw_modal.gd", "scripts/ui/card_view.gd", "scripts/card_art.gd", "tests/ui/cards.gd", "docs/notes/ui-cards.md"], "tests": [ { "type": "script", "path": "tests/ui/cards.gd" } ] },
+    { "name": "ui-results", "branch": "w2/ui-results", "worktree": "w2-ui-results", "brief": "w2-ui-results.md",
+      "owned": ["scripts/ui/results_screen.gd", "tests/ui/results.gd", "docs/notes/ui-results.md"], "tests": [ { "type": "script", "path": "tests/ui/results.gd" } ] },
+    { "name": "sfx", "branch": "w2/sfx", "worktree": "w2-sfx", "brief": "w2-sfx.md",
+      "owned": ["scripts/audio/*", "assets/audio/*", "tools/audio_*.js", "docs/notes/sfx.md"], "tests": [] }
+  ]
+}

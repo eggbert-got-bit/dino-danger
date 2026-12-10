@@ -24,7 +24,6 @@ Wave 1 (set up, not launched):
 | art-change | `docs/agents/w1-art-change.md` | animated pixel art for Change Points |
 | ui-assets | `docs/agents/w1-ui-assets.md` | fossil UI kit exported to `assets/ui/` |
 
-Next (needs wave 1 first, one track because it all lives in `main.gd`):
-- **ui-wire**: replace the board, scoreboard, buttons and modals in `main.gd` with the fossil UI assets (StyleBoxTexture, footprint tiles, dig animation, Jersey 10 font), then add the new card art to `card_art.gd`.
+Wave 2 is planned in `docs/PLAN_WAVE2.md` (step 0 splits `main.gd` into one file per screen, then 7 tracks). Launch only after step 0 is committed.
 
 Later ideas: results screen, setup screen restyle, sound effects, projector-readability pass.
