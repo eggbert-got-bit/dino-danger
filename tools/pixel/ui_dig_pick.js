@@ -12,22 +12,22 @@ const cell = (x, y) => { let b = 0, bd = 1e9; seeds.forEach(([sx, sy], i) => { c
 const vel = seeds.map(([sx, sy], i) => { const a = Math.atan2(sy - 16, sx - 16), r = rnd(i, 3), dist = Math.hypot(sx - 16, sy - 16); return [Math.cos(a) * (.5 + dist * .06) + (r - .5) * .6, Math.sin(a) * (.3 + dist * .04) - 1.1 - r * .8]; });
 const isCrack = (x, y) => { const c = cell(x, y); return [[1, 0], [0, 1], [1, 1], [-1, 1]].some(([dx, dy]) => cell(x + dx, y + dy) !== c); };
 // ---- timeline: [frame] -> pickaxe [angleDeg, offset] ; null = not on screen
-const HOLD = 6, HIT1 = 15, HIT2 = 25, BURST = 28, BURSTLEN = 14, SETTLE = 20, FRAMES = BURST + BURSTLEN + SETTLE;
-const PA = { 6: [300, 8], 7: [292, 4], 8: [286, 0], 9: [284, 0], 10: [282, 0], 11: [284, 0], 12: [270, 0], 13: [250, 0], 14: [234, 0], 15: [225, 0],
-  16: [230, 0], 17: [242, 1], 18: [256, 1], 19: [268, 0], 20: [278, 0], 21: [284, 0], 22: [286, 0], 23: [266, 0], 24: [240, 0], 25: [225, 0], 26: [225, 0], 27: [225, 0],
-  28: [231, 1], 29: [244, 4], 30: [262, 8], 31: [282, 13], 32: [300, 20] };
-const SHAKE = { 15: [1, 1], 16: [-1, 0], 17: [1, 0], 25: [2, 2], 26: [-2, 0], 27: [1, -1] };
+const HOLD = 2, HIT1 = 7, HIT2 = 13, BURST = 15, BURSTLEN = 10, SETTLE = 12, FRAMES = BURST + BURSTLEN + SETTLE;
+const PA = { 2: [300, 8], 3: [288, 3], 4: [282, 0], 5: [255, 0], 6: [236, 0], 7: [225, 0], 8: [236, 0], 9: [256, 0], 10: [274, 0], 11: [252, 0], 12: [230, 0], 13: [225, 0], 14: [225, 0],
+  15: [232, 1], 16: [252, 5], 17: [278, 11], 18: [300, 20] };
+const SHAKE = { 7: [1, 1], 8: [-1, 0], 13: [2, 2], 14: [-2, 0] };
 function drawPick(g, ang, off) {
   const a = ang * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;       // u along handle (towards head), v across
-  const tip = [22, -8], tx = 16 - (tip[0] * ux + tip[1] * vx), ty = 16 - (tip[0] * uy + tip[1] * vy);   // pivot such that a head tip touches the tile centre at 225deg
+  const tip = [31, -11.4], tx = 16 - (tip[0] * ux + tip[1] * vx), ty = 16 - (tip[0] * uy + tip[1] * vy);   // pivot such that a head tip touches the tile centre at 225deg
   const base = 225 * Math.PI / 180, bux = Math.cos(base), buy = Math.sin(base), bvx = -buy, bvy = bux;
   const px = 16 - (tip[0] * bux + tip[1] * bvx) + off * .7, py = 16 - (tip[0] * buy + tip[1] * bvy) + off * .7;
   const L = []; for (let y = 0; y < M; y++) L.push(Array(M).fill(null));
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) {
     const dx = x - PAD - px, dy = y - PAD - py, u = dx * ux + dy * uy, v = dx * vx + dy * vy; let c = null;
-    if (u >= -3 && u <= 18.5 && Math.abs(v) <= 1.6) c = v < -.5 ? "#b98048" : v > .6 ? "#5e3a1c" : "#8a5a30";
-    const uc = 19 + v * v / 15, t = 4.4 * (1 - Math.abs(v) / 9.3) + .8;
-    if (Math.abs(v) <= 9 && Math.abs(u - uc) <= t / 2) c = u < uc - t * .12 ? "#eef0f4" : u > uc + t * .2 ? "#4a505e" : "#9aa1ae";
+    if (u >= -4 && u <= 19 && Math.abs(v) <= 1.7) { c = v < -.6 ? "#c88a4e" : v > .7 ? "#5e3a1c" : "#9a6636"; if (u < 3 && Math.floor((u + 4) / 2.2) % 2 === 1) c = v < -.6 ? "#8a5a30" : "#4a2f16"; }     // grip wraps
+    if (u >= 15 && u <= 19.5 && Math.abs(v) <= 2.7) c = u < 17 ? "#8d939e" : "#4a505e";                                                                                   // iron collar
+    const uc = 20 + v * v / 11, t = 5.6 * (1 - Math.abs(v) / 12.2) + 1;
+    if (Math.abs(v) <= 11.6 && Math.abs(u - uc) <= t / 2) c = u < uc - t * .22 ? "#f4f6fa" : u > uc + t * .18 ? "#555b6a" : "#aeb4c0";
     if (c) L[y][x] = c;
   }
   for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (!L[y][x]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (L[y + dy] && L[y + dy][x + dx] && L[y + dy][x + dx] !== K) { L[y][x] = K; break; }
@@ -42,10 +42,10 @@ function frame(f) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const c = tile[y][x]; if (!c) continue; const i = cell(x, y); let ox = 0, oy = 0, col = c;
     if (bt <= 0) { ox = sh[0]; oy = sh[1]; if (crackR && isCrack(x, y) && Math.hypot(x - 16, y - 16) < crackR) col = (x + y) % 3 === 0 ? "#fff3d0" : "#2a1a0c"; }
-    else { const [vx, vy] = vel[i]; ox = vx * bt * 1.8; oy = vy * bt + .5 * .6 * bt * bt; if (bt > 10) continue; }
+    else { const [vx, vy] = vel[i]; ox = vx * bt * 2.4; oy = vy * bt * 1.3 + .5 * .9 * bt * bt; if (bt > 7) continue; }
     put(x + PAD + ox, y + PAD + oy, col);
   }
-  if (bt >= 0 && bt < 12) for (let k = 0; k < 14; k++) { const a = rnd(k, 9) * 6.283, sp = 1 + rnd(k, 5) * 2.4, p = bt / 12; if (rnd(k, bt) < 1 - p * .7) put(16 + Math.cos(a) * sp * bt * .9 + PAD, 18 + Math.sin(a) * sp * bt * .7 - bt * .4 + PAD, p < .4 ? "#d6c08a" : p < .7 ? "#b09860" : "#8a5a30"); }
+  if (bt >= 0 && bt < 9) for (let k = 0; k < 14; k++) { const a = rnd(k, 9) * 6.283, sp = 1 + rnd(k, 5) * 2.4, p = bt / 9; if (rnd(k, bt) < 1 - p * .7) put(16 + Math.cos(a) * sp * bt * .9 + PAD, 18 + Math.sin(a) * sp * bt * .7 - bt * .4 + PAD, p < .4 ? "#d6c08a" : p < .7 ? "#b09860" : "#8a5a30"); }
   if (PA[f]) drawPick(g, PA[f][0], PA[f][1]);
   // impact sparks
   for (const h of [HIT1, HIT2]) { const s = f - h; if (s >= 0 && s < 3) for (let k = 0; k < 8; k++) { const a = k * .785 + h, r = 2 + s * 3 + (k % 2); put(16 + PAD + Math.cos(a) * r, 16 + PAD + Math.sin(a) * r, s === 0 ? "#ffffff" : s === 1 ? "#ffe27a" : "#d6c08a"); } if (s === 0) put(16 + PAD, 16 + PAD, "#ffffff"); }
@@ -61,7 +61,7 @@ function gif(out, S = 6) {
   const hdr = Buffer.alloc(13); hdr.write("GIF89a"); hdr.writeUInt16LE(SW, 6); hdr.writeUInt16LE(SW, 8); hdr[10] = 0xF7;
   const gct = Buffer.alloc(768); pal.forEach((c, i) => { gct[i * 3] = c[0]; gct[i * 3 + 1] = c[1]; gct[i * 3 + 2] = c[2]; });
   const parts = [hdr, gct, Buffer.from([0x21, 0xFF, 0x0B, ...Buffer.from("NETSCAPE2.0"), 3, 1, 0, 0, 0])];
-  frames.forEach((px, i) => { parts.push(Buffer.from([0x21, 0xF9, 4, 0, i < HOLD ? 9 : (i >= 9 && i <= 11) || (i >= 21 && i <= 22) ? 8 : 6, 0, 0, 0])); const id = Buffer.alloc(10); id[0] = 0x2C; id.writeUInt16LE(SW, 5); id.writeUInt16LE(SW, 7); parts.push(id, Buffer.from([8]), sub(lzw(px))); });
+  frames.forEach((px, i) => { parts.push(Buffer.from([0x21, 0xF9, 4, 0, i < HOLD ? 7 : i === HIT1 || i === HIT2 ? 6 : 4, 0, 0, 0])); const id = Buffer.alloc(10); id[0] = 0x2C; id.writeUInt16LE(SW, 5); id.writeUInt16LE(SW, 7); parts.push(id, Buffer.from([8]), sub(lzw(px))); });
   parts.push(Buffer.from([0x3B])); fs.writeFileSync(out, Buffer.concat(parts));
 }
 module.exports = { frame, FRAMES, M, PAD };
