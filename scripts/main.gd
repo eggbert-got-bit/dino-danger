@@ -227,161 +227,29 @@ func _on_question_answered(correct: bool) -> void:
 
 # --------------------------------------------------------------- cards
 
-func _card_info(card: Dictionary) -> Dictionary:
-    match card["kind"]:
-        "point":
-            return {"name": "+%d Points" % card["value"], "art": _point_art(card["value"]), "bg": ACCENT, "fg": DARK, "rule": "Keep the points, or draw again for more."}
-        "hazard":
-            return {"name": "VOLCANO!", "art": "volcano", "bg": HAZARD_BG, "fg": Color.WHITE, "rule": "Your team loses all points and the turn ends."}
-        "all":
-            return {"name": "METEOR STORM!", "art": "meteor", "bg": ALL_BG, "fg": ALL_FG, "rule": "Every team loses all of its points."}
-        "change":
-            return {"name": "CHANGE POINTS!", "art": "swap", "bg": CHANGE_BG, "fg": CHANGE_FG, "rule": "Swap your total with another team."}
-        "rare":
-            return {"name": "RARE CARD", "art": "gem", "bg": RARE_BG, "fg": RARE_FG, "rule": "Reveal it, or take 5 points?"}
-    return {"name": "?", "art": "?", "bg": TILE, "fg": TEXT, "rule": ""}
+func _show_draw() -> void:
+    _close_modal()
+    var modal := DrawModal.new()
+    modal.setup(ctx)
+    modal.finished.connect(_end_turn)
+    _modal = modal
+    add_child(_modal)
 
 
-## Pixel art key for a point card: eggs for +1..+5, treasure chests for the special +6..+10.
-func _point_art(value: int) -> String:
-    if value >= 1 and value <= 5:
-        return "egg%d" % value
-    if value >= 6 and value <= 10:
-        return "chest%d" % value
-    return "egg"
-
-
-func _card_view(card: Dictionary) -> Control:
-    var info := _card_info(card) if not card.is_empty() else {"name": "DRAW!", "art": "?", "bg": TILE, "fg": TEXT, "rule": "Tap draw to flip a card."}
-    var sc := CARD_SCALE
-    var root := Control.new()
-    root.custom_minimum_size = Vector2(100, 150) * sc
-    # art window: a flat colour behind the (animated) art, so line-art kinds still sit on the card colour
-    var win_bg := ColorRect.new()
-    win_bg.color = info["bg"]
-    win_bg.position = Vector2(15, 24) * sc
-    win_bg.size = Vector2(70, 64) * sc
-    root.add_child(win_bg)
-    var art := CardArt.new()
-    art.kind = info["art"]
-    art.color = info["fg"]
-    art.outlined = false
-    art.position = win_bg.position
-    art.size = win_bg.size
-    root.add_child(art)
-    var frame := TextureRect.new()
-    var frame_name: String = FRAME_BY_KIND.get(card.get("kind", ""), "back")
-    frame.texture = load("res://assets/pixel/frames/frame_%s.png" % frame_name) as Texture2D
-    frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-    frame.stretch_mode = TextureRect.STRETCH_SCALE
-    frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    root.add_child(frame)
-    var title := _card_text(str(info["name"]).to_upper(), 54 if str(info["name"]).length() > 11 else 62, PLAQUE_TEXT, Vector2(12, 93) * sc, Vector2(76, 14) * sc)
-    title.clip_text = false
-    title.add_theme_constant_override("shadow_offset_x", 3)
-    title.add_theme_constant_override("shadow_offset_y", 3)
-    title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
-    root.add_child(title)
-    var rule := str(info["rule"])
-    root.add_child(_card_text(rule, 34 if rule.length() <= 20 else 26, PARCHMENT_TEXT, Vector2(17, 113) * sc, Vector2(66, 15) * sc))
-    return root
-
-
-## Centred label in the pixel card font, clipped to a rect on the card.
-func _card_text(text: String, size: int, color: Color, pos: Vector2, rect_size: Vector2) -> Label:
-    var l := _label(text, size, color)
-    if card_font != null:
-        l.add_theme_font_override("font", card_font)
-    l.position = pos
-    l.size = rect_size
-    l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    return l
-
-
-## mode: ready | points | ended | swap | rare
 func _render_draw(card: Dictionary, note: String, mode: String) -> void:
-    var box := _open_modal(1100)
-    box.add_child(_label("%s: draw a card!" % game.names[game.turn], 44, ACCENT, true))
-    box.add_child(_label("Points on the table this turn: %d" % game.pending, 34))
-
-    var mid := HBoxContainer.new()
-    mid.alignment = BoxContainer.ALIGNMENT_CENTER
-    mid.add_theme_constant_override("separation", 30)
-    mid.add_child(_card_view(card))
-    var side := VBoxContainer.new()
-    side.custom_minimum_size = Vector2(520, 0)
-    side.alignment = BoxContainer.ALIGNMENT_CENTER
-    side.add_theme_constant_override("separation", 14)
-    if note != "":
-        side.add_child(_label(note, 36))
-    mid.add_child(side)
-    box.add_child(mid)
-
-    match mode:
-        "ready":
-            var d := _button("Draw a card", ACCENT, DARK, 40, Vector2(300, 76))
-            d.pressed.connect(_do_draw)
-            side.add_child(d)
-        "points":
-            var take := _button("Take %d points" % game.pending, ACCENT, DARK, 36, Vector2(360, 72))
-            take.pressed.connect(func() -> void:
-                game.bank_pending()
-                _end_turn())
-            var again := _button("Draw again", TILE, TEXT, 36, Vector2(360, 72))
-            again.pressed.connect(_do_draw)
-            side.add_child(take)
-            side.add_child(again)
-        "ended":
-            var nxt := _button("Next team", ACCENT, DARK, 40, Vector2(320, 76))
-            nxt.pressed.connect(_end_turn)
-            side.add_child(nxt)
-        "swap":
-            side.add_child(_label("Pick a team to swap totals with:", 30))
-            for i in game.names.size():
-                if i == game.turn:
-                    continue
-                var b := _button("%s  (%d)" % [game.names[i], game.scores[i]], CHANGE_BG, CHANGE_FG, 32, Vector2(360, 62))
-                b.pressed.connect(func() -> void:
-                    game.swap_scores(i)
-                    _render_draw({"kind": "change", "value": 0}, "Swapped totals with %s!" % game.names[i], "points"))
-                side.add_child(b)
-        "rare":
-            var take5 := _button("Take 5 points", ACCENT, DARK, 36, Vector2(360, 72))
-            take5.pressed.connect(func() -> void:
-                game.pending += 5
-                _render_draw(card, "+5 points!", "points"))
-            var reveal := _button("Reveal it!", RARE_BG, RARE_FG, 36, Vector2(360, 72))
-            reveal.pressed.connect(_reveal_rare)
-            side.add_child(take5)
-            side.add_child(reveal)
+    if not (_modal is DrawModal):
+        _show_draw()
+    (_modal as DrawModal).render_draw(card, note, mode)
 
 
 func _do_draw() -> void:
-    var card := game.draw_card()
-    match card["kind"]:
-        "point":
-            game.pending += int(card["value"])
-            _render_draw(card, "+%d points on the table." % card["value"], "points")
-        "hazard":
-            game.hazard()
-            _render_draw(card, "%s loses all points!" % game.names[game.turn], "ended")
-        "all":
-            game.hazard_all()
-            _render_draw(card, "Every team loses all points!", "ended")
-        "change":
-            _render_draw(card, "", "swap")
-        "rare":
-            _render_draw(card, "You found a rare card!", "rare")
+    if _modal is DrawModal:
+        (_modal as DrawModal).do_draw()
 
 
 func _reveal_rare() -> void:
-    if randi() % 2 == 0:
-        _render_draw({"kind": "change", "value": 0}, "The rare card was CHANGE POINTS!", "swap")
-    else:
-        game.hazard()
-        _render_draw({"kind": "hazard", "value": 0}, "The rare card was LOSE ALL POINTS!", "ended")
+    if _modal is DrawModal:
+        (_modal as DrawModal).reveal_rare()
 
 
 func _end_turn() -> void:
