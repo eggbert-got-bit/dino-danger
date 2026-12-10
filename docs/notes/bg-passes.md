@@ -84,5 +84,21 @@
 - **Weakness**: Visible strata gaps between major fossils lacked small fossilized fragments.
 - **Fix**: Added 6 small bone shards and isolated tooth fragments in the left/right strata, verified readability behind the mock board overlay, and exported final `assets/ui/bg/bg_sheet.png` and `assets/ui/bg/bg_preview.gif`.
 
+---
+
+# Background v5 Refinement Passes (Volcano & Bones, Passes 21–30)
+
+## Pass 21 — Terrain surface height & ballistic lava bomb physics
+- **Weakness**: Previous eruption lava bombs faded out in mid-air instead of following ballistic arcs to a terrain surface.
+- **Fix**: Added `volcSurfaceY(x)` from `volcBounds` and `WATER_Y`, and replaced the mid-air-fading bombs with 14 precomputed ballistic `LAVA_BOMBS` (varied sizes, speeds, angles, and staggered 48-frame phases) that always land on either the volcano slopes/base rocks or the lake surface.
+
+## Pass 22 — Rock impact splashes, sparks & cooling lava drips
+- **Weakness**: Lava bombs landing on the volcano rock only showed a brief 3-pixel flash.
+- **Fix**: Added rock impact physics in `drawLavaBombs`: bright impact flash with 3–5 arcing sparks, a glowing splat that cools through `23 -> 22 -> 21 -> 20 -> 19 -> 16` dark basalt crust, and a molten lava drip trickling down the slope.
+
+## Pass 23 — Water impact ripples, steam puffs, hiss & lake reflection flicker
+- **Weakness**: Lava bombs landing in the lake lacked water interaction.
+- **Fix**: Added water impact physics in `drawLavaBombs`: brief bright hiss pixels on entry, expanding elliptical water ring ripples, rising dithered pale steam puffs, and a local shimmering lake reflection flicker under the splash; added `writeBombStrip` to `ui_bg_anim.js` to visually verify both rock and water landings.
+
 
 

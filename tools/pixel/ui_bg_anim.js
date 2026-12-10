@@ -3,7 +3,7 @@
 // node tools/pixel/ui_bg_anim.js --inspect [dir] -> stills, 4x zoom crops, and mock board overlay
 const fs = require("fs");
 const path = require("path");
-const { frame, FRAMES, W, H, PAL_RGB } = require("./ui_bg.js");
+const { frame, FRAMES, W, H, PAL_RGB, LAVA_BOMBS } = require("./ui_bg.js");
 const { png } = require("./ui_fossil.js");
 
 function toRgba(buf, w, h, scale = 1) {
@@ -92,6 +92,47 @@ function writeMockBoard(out, buf) {
     }
   }
   fs.writeFileSync(out, png(SW, SH, rgba));
+}
+
+function writeBombStrip(out, bomb, scale = 3) {
+  // 8 key frames covering launch, mid-flight, descent, impact, splash/drip/ripple
+  const offsets = [
+    Math.round(bomb.flightFrames * 0.25),
+    Math.round(bomb.flightFrames * 0.60),
+    bomb.flightFrames - 2,
+    bomb.flightFrames - 1,
+    bomb.flightFrames,
+    bomb.flightFrames + 2,
+    bomb.flightFrames + 5,
+    bomb.flightFrames + 10,
+  ];
+  const cw = 96, ch = 120;
+  const cx = Math.max(0, Math.min(W - cw, Math.round(bomb.landX - cw / 2)));
+  const cy = Math.max(0, Math.min(H - ch, Math.round(bomb.landY - ch * 0.72)));
+  const gap = 2;
+  const sw = offsets.length * cw * scale + (offsets.length - 1) * gap;
+  const sh = ch * scale;
+  const rgba = Buffer.alloc(sw * sh * 4);
+  for (let i = 0; i < offsets.length; i++) {
+    const f = (bomb.startFrame + offsets[i]) % FRAMES;
+    const buf = frame(f);
+    const ox = i * (cw * scale + gap);
+    for (let y = 0; y < ch; y++) {
+      const sy = Math.min(H - 1, Math.max(0, cy + y));
+      for (let x = 0; x < cw; x++) {
+        const sx = Math.min(W - 1, Math.max(0, cx + x));
+        const rgb = PAL_RGB[buf[sy * W + sx]] || [0, 0, 0];
+        for (let dy = 0; dy < scale; dy++) {
+          let o = ((y * scale + dy) * sw + ox + x * scale) * 4;
+          for (let dx = 0; dx < scale; dx++) {
+            rgba[o] = rgb[0]; rgba[o + 1] = rgb[1]; rgba[o + 2] = rgb[2]; rgba[o + 3] = 255;
+            o += 4;
+          }
+        }
+      }
+    }
+  }
+  fs.writeFileSync(out, png(sw, sh, rgba));
 }
 
 function sheet(out, frames) {
@@ -224,6 +265,10 @@ if (require.main === module) {
     writeCrop(path.join(dir, "crop_fossils_left_4x.png"), f0, 0, 270, 210, 90, 4);
     writeCrop(path.join(dir, "crop_fossils_right_4x.png"), f0, 440, 270, 200, 90, 4);
     writeMockBoard(path.join(dir, "mock_board.png"), f0);
+    if (LAVA_BOMBS && LAVA_BOMBS.length > 5) {
+      writeBombStrip(path.join(dir, "bomb_water_strip.png"), LAVA_BOMBS[0], 2);
+      writeBombStrip(path.join(dir, "bomb_rock_strip.png"), LAVA_BOMBS[5], 2);
+    }
     console.log("inspect ok ->", dir);
   } else {
     const out = process.argv[2] || "assets/ui/bg";

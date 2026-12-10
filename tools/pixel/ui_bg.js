@@ -294,6 +294,24 @@ function volcBounds(y) {
   return [leftSlope, rightSlope];
 }
 
+// Compute terrain surface Y at column x: volcano silhouette top Y if over cone, else WATER_Y
+const volcTopY = new Int16Array(W).fill(WATER_Y);
+(() => {
+  for (let y = VOLC_TOP; y <= WATER_Y; y++) {
+    const [lx, rx] = volcBounds(y);
+    const x0 = Math.max(0, Math.floor(lx));
+    const x1 = Math.min(W - 1, Math.ceil(rx));
+    for (let x = x0; x <= x1; x++) {
+      if (volcTopY[x] === WATER_Y) volcTopY[x] = y;
+    }
+  }
+})();
+
+function volcSurfaceY(x) {
+  const xi = clamp(Math.round(x), 0, W - 1);
+  return volcTopY[xi];
+}
+
 // Broken crater rim height profile (in px offset from VOLC_TOP) across normalized nx in [-1..1]
 function craterRimOffset(nx, isBack) {
   if (isBack) {
@@ -659,11 +677,10 @@ function drawVolcano(buf, f, tNorm) {
     }
   }
 
-  // Periodic eruption burst (bright lava fountain + arcing falling lava bombs with 4-step glowing trails)
+  // Periodic eruption burst (bright lava fountain at crater mouth)
   const burstPhase = (tNorm + 0.72) % 1; // 0..1; active during 0..0.44
   if (burstPhase < 0.44) {
     const bp = burstPhase / 0.44; // 0..1
-    const arc = Math.sin(bp * Math.PI); // 0 -> 1 -> 0
     // Bright fountain core at crater mouth during early surge
     if (bp < 0.55) {
       const fh = Math.round(Math.sin((bp / 0.55) * Math.PI) * 14);
@@ -672,21 +689,6 @@ function drawVolcano(buf, f, tNorm) {
         for (let dx = -fw; dx <= fw; dx++) {
           px(buf, VOLC_X + dx + Math.round(Math.sin(dy + f) * 1.2), VOLC_TOP - 2 - dy, dy < fh * 0.45 ? 23 : 22);
         }
-      }
-    }
-    // 16 arcing lava bombs with glowing 4-step trails
-    for (let i = 0; i < 16; i++) {
-      const spread = (rnd(i, 101) - 0.5) * 76;
-      const maxH = 18 + rnd(i, 102) * 44;
-      const trailCols = [23, 22, 21, 20];
-      for (let s = 3; s >= 0; s--) {
-        const tb = clamp(bp - s * 0.032, 0, 1);
-        const tArc = Math.sin(tb * Math.PI);
-        const bx = VOLC_X + spread * (0.18 + tb * 1.05);
-        const by = VOLC_TOP - 3 - tArc * maxH + Math.pow(tb, 2) * 18;
-        const c = s === 0 ? (bp < 0.55 ? 23 : 22) : trailCols[s];
-        px(buf, bx, by, c);
-        if (s === 0 && i % 3 === 0) px(buf, bx + 1, by, 22);
       }
     }
   }
@@ -943,6 +945,182 @@ function drawWater(buf, tNorm) {
       }
 
       buf[rowOff + x] = c;
+    }
+  }
+}
+
+// --- 7b. BALLISTIC LAVA BOMBS & SURFACE IMPACTS (rock & water, seamless 48-frame loop) ---
+const LAVA_BOMBS = (() => {
+  // Hand-tuned variety of sizes, speeds, launch phases, and landing zones (slopes, base rocks, lake)
+  const specs = [
+    // [xOff, vx, vy, g, size, startFrame, frontDrop, waterDepth]
+    [-6, -108, -76, 108, 2, 13, 0, 7],   // big bomb -> lake (mid-left of volcano)
+    [-4, -92,  -72, 110, 2, 16, 0, 4],   // big bomb -> lake near shoreline
+    [-8, -126, -80, 106, 1, 2,  0, 10],  // fast bomb -> lake farther out
+    [-5, -98,  -68, 108, 1, 28, 0, 6],   // mid-loop bomb -> lake
+    [-3, -116, -74, 106, 2, 38, 0, 8],   // late-loop bomb -> lake
+    [-2, -52,  -62, 115, 2, 14, 16, 0],  // big bomb -> left mid slope
+    [-5, -66,  -66, 112, 1, 17, 22, 0],  // medium bomb -> left lower slope / base rocks
+    [0,  -78,  -68, 112, 2, 22, 6,  0],  // bomb -> left shoreline boulders
+    [4,   28,  -58, 118, 2, 14, 24, 0],  // big bomb -> right mid slope
+    [6,   44,  -62, 116, 1, 18, 28, 0],  // bomb -> right lower slope
+    [2,  -26,  -50, 120, 1, 6,  30, 0],  // early bomb -> central-left slope
+    [-4, -58,  -64, 114, 1, 32, 38, 0],  // bomb -> left base boulders
+    [5,   34,  -54, 118, 1, 41, 36, 0],  // late bomb -> right lower slope
+    [-1, -18,  -58, 122, 2, 15, 18, 0],  // high arc -> upper-left crater shoulder
+  ];
+
+  return specs.map(([xOff, vx, vy, g, size, startFrame, frontDrop, waterDepth], idx) => {
+    const x0 = VOLC_X + xOff;
+    const y0 = VOLC_TOP - 3;
+    let t = 0;
+    const dt = 0.005;
+    let landX = x0, landY = WATER_Y, surface = "water";
+    for (let step = 0; step < 600; step++) {
+      t += dt;
+      const x = x0 + vx * t;
+      const y = y0 + vy * t + 0.5 * g * t * t;
+      const vyCur = vy + g * t;
+      if (vyCur <= 0) continue; // still rising
+      const surfY = volcSurfaceY(x);
+      if (surfY >= WATER_Y) {
+        // Over the lake
+        const targetY = WATER_Y + (waterDepth || 4);
+        if (y >= targetY) {
+          landX = x; landY = targetY; surface = "water";
+          break;
+        }
+      } else {
+        // Over the volcano cone
+        const targetY = Math.min(WATER_Y - 2, surfY + frontDrop);
+        if (y >= targetY) {
+          landX = x; landY = targetY; surface = "rock";
+          break;
+        }
+      }
+    }
+    const flightFrames = clamp(Math.round(t * 14), 10, 24);
+    const impactFrames = surface === "water" ? 14 : 15;
+    return { idx, x0, y0, vx, vy, g, size, startFrame, tLand: t, landX, landY, surface, flightFrames, impactFrames };
+  });
+})();
+
+function drawLavaBombs(buf, f, tNorm) {
+  const trailCols = [23, 22, 21, 20];
+  for (const b of LAVA_BOMBS) {
+    const age = (f - b.startFrame + FRAMES) % FRAMES;
+    if (age < b.flightFrames) {
+      // Ballistic flight: never fades out in mid-air
+      const frac = age / b.flightFrames;
+      for (let s = 3; s >= 0; s--) {
+        const tf = Math.max(0, frac - s * 0.055) * b.tLand;
+        const bx = b.x0 + b.vx * tf;
+        const by = b.y0 + b.vy * tf + 0.5 * b.g * tf * tf;
+        const c = s === 0 ? (b.size > 1 ? 23 : 22) : trailCols[s];
+        px(buf, bx, by, c);
+        if (s === 0 && b.size > 1) {
+          px(buf, bx + 1, by, 22);
+          px(buf, bx, by + 1, 21);
+        }
+      }
+    } else if (age < b.flightFrames + b.impactFrames) {
+      // Surface impact: rock splash/cooling drip OR water ripple/steam/hiss/reflection flicker
+      const ip = (age - b.flightFrames) / b.impactFrames; // 0..1
+      const lx = Math.round(b.landX), ly = Math.round(b.landY);
+      if (b.surface === "rock") {
+        // 1. Bright impact flash & flying sparks (early phase)
+        if (ip < 0.48) {
+          const su = ip / 0.48;
+          const sparkCount = b.size > 1 ? 5 : 3;
+          for (let k = 0; k < sparkCount; k++) {
+            const ang = (k / (sparkCount - 1 || 1) - 0.5) * 2.2 + (rnd(b.idx, k) - 0.5) * 0.4;
+            const spd = 4 + rnd(b.idx + 7, k) * 5;
+            const sx = lx + Math.sin(ang) * spd * su;
+            const sy = ly - Math.sin(su * Math.PI) * (3.5 + (k % 2) * 2.5) + su * 2.5;
+            px(buf, sx, sy, su < 0.4 ? 23 : su < 0.75 ? 22 : 21);
+          }
+        }
+        // 2. Glowing splat cooling to dark crust
+        const splatCol = ip < 0.20 ? 23 : ip < 0.38 ? 22 : ip < 0.56 ? 21 : ip < 0.74 ? 20 : ip < 0.88 ? 19 : 16;
+        px(buf, lx, ly, splatCol);
+        px(buf, lx - 1, ly, ip < 0.5 ? 21 : 19);
+        px(buf, lx + 1, ly, ip < 0.5 ? 21 : 16);
+        if (b.size > 1) px(buf, lx, ly - 1, ip < 0.35 ? 22 : 19);
+        // 3. Molten lava drip running down the slope
+        if (ip > 0.14 && ly < WATER_Y - 2) {
+          const du = (ip - 0.14) / 0.86;
+          const dripLen = Math.round(du * (b.size > 1 ? 8 : 5));
+          const slopeDir = lx < VOLC_X ? -0.45 : 0.45;
+          for (let d = 1; d <= dripLen; d++) {
+            const dx = lx + Math.round(d * slopeDir);
+            const dy = Math.min(WATER_Y - 1, ly + d);
+            const isTip = d === dripLen;
+            const dc = isTip ? (du < 0.55 ? 22 : 21) : (du < 0.65 ? 20 : 19);
+            px(buf, dx, dy, dc);
+          }
+        }
+      } else {
+        // WATER IMPACT: hiss of bright pixels, expanding ring ripple, rising steam puff, reflection flicker
+        // 1. Brief hiss of bright pixels on entry
+        if (ip < 0.30) {
+          const hu = ip / 0.30;
+          px(buf, lx, ly, 23);
+          px(buf, lx - 1, ly - 1, hu < 0.5 ? 7 : 22);
+          px(buf, lx + 1, ly - 1, hu < 0.5 ? 23 : 21);
+          px(buf, lx, ly - 2 - Math.round(hu * 2), 7);
+          if (b.size > 1) {
+            px(buf, lx - 2, ly - Math.round(hu * 2), 22);
+            px(buf, lx + 2, ly - Math.round(hu * 2), 22);
+          }
+        }
+        // 2. Expanding horizontal water ring ripple
+        if (ip >= 0.05 && ip < 0.96) {
+          const ru = (ip - 0.05) / 0.91;
+          const rx = 2.5 + ru * (b.size > 1 ? 11 : 8);
+          const ry = 1.0 + ru * 2.4;
+          const ringCol = ru < 0.28 ? 22 : ru < 0.55 ? 9 : 27;
+          const steps = Math.max(12, Math.round(rx * 4));
+          for (let s = 0; s < steps; s++) {
+            const a = (s / steps) * TAU;
+            const rpx = Math.round(lx + Math.cos(a) * rx);
+            const rpy = Math.round(ly + Math.sin(a) * ry);
+            if (rpy >= WATER_Y && rpy < GROUND_Y + 2) {
+              px(buf, rpx, rpy, ringCol);
+            }
+          }
+        }
+        // 3. Rising pale steam puff
+        if (ip >= 0.08) {
+          const su = (ip - 0.08) / 0.92;
+          for (let k = 0; k < 3; k++) {
+            const sx = lx + (k - 1) * (1.2 + su * 2.2) + su * 2.5;
+            const sy = ly - 1 - su * (10 + k * 2.5);
+            const sr = 1.2 + su * 2.2;
+            const sc = su < 0.28 ? 8 : su < 0.62 ? 9 : 12;
+            for (let dy = -Math.ceil(sr); dy <= Math.ceil(sr); dy++) {
+              for (let dx = -Math.ceil(sr); dx <= Math.ceil(sr); dx++) {
+                if (dx * dx + dy * dy <= sr * sr && ((Math.round(sx + dx) + Math.round(sy + dy)) & 1) === (k & 1)) {
+                  px(buf, sx + dx, sy + dy, sc);
+                }
+              }
+            }
+          }
+        }
+        // 4. Local lake reflection flicker under impact
+        if (ip < 0.65) {
+          const fu = 1 - ip / 0.65;
+          for (let dy = 2; dy <= 11; dy += 2) {
+            const ry = ly + dy;
+            if (ry >= GROUND_Y + 2) break;
+            const rw = Math.max(1, Math.round((4 - dy * 0.25) * fu));
+            const shift = Math.round(Math.sin(f * 1.3 + dy) * 1.2);
+            const fc = (dy < 5 && fu > 0.55) ? 23 : (fu > 0.35 ? 22 : 21);
+            for (let dx = -rw; dx <= rw; dx++) {
+              px(buf, lx + shift + dx, ry, fc);
+            }
+          }
+        }
+      }
     }
   }
 }
@@ -1774,6 +1952,7 @@ function frame(f) {
   drawVolcano(buf, f, tNorm);
   drawEmbersAndAsh(buf, tNorm);
   drawWater(buf, tNorm);
+  drawLavaBombs(buf, f, tNorm);
   drawPterodactyl(buf, tNorm);
   drawGround(buf, tNorm);
   drawForeground(buf, tNorm);
@@ -1782,4 +1961,4 @@ function frame(f) {
   return buf;
 }
 
-module.exports = { W, H, FRAMES, PAL, PAL_RGB, frame };
+module.exports = { W, H, FRAMES, PAL, PAL_RGB, frame, LAVA_BOMBS, volcSurfaceY };
