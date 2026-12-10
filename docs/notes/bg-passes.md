@@ -20,3 +20,16 @@
 - **Weakness**: Smoke plume read as a flat dark band rather than distinct billowing lobes with fiery underlighting.
 - **Fix**: Upgraded `drawSmoke` to 3 overlapping cauliflower lobes per puff with moonlit top-left lobe highlights (`12`), dark core shadows (`10`), and bright orange/ember underlighting (`21`/`14`/`13`) reacting to the eruption surge.
 
+## Pass 6 — 4-tone bone shading & anatomical T. rex skull
+- **Weakness**: Fossils used flat 3-tone shading and the T. rex skull was a smooth oval with 4 round dots and stick teeth.
+- **Fix**: Upgraded `renderFossil` to 4-tone directional shading (`39`/`38`/`37`/`36` + `33` outline) with age-tone palettes, and rebuilt the T. rex skull with a sculpted brow ridge, deep orbit, antorbital/temporal fenestrae, nasal opening, articulated jaw hinge, and conical highlighted teeth.
+
+## Pass 7 — Articulated ribcage & sculpted long bones
+- **Weakness**: Ribcage was a uniform bar with identical prongs; long bones lacked knuckle anatomy and shaft taper.
+- **Fix**: Rebuilt the ribcage with 8 articulated vertebrae, neural spines, intervertebral grooves, and 7 curved tapering ribs of varying length; rebuilt both long bones with tapered shafts and flared condyle knuckles.
+
+## Pass 8 — Logarithmic ammonite whorl & curved relief ribs
+- **Weakness**: Ammonite read as a solid disc with random black ticks instead of a coiled shell.
+- **Fix**: Rebuilt the ammonite using a true logarithmic spiral (`r = 1.6 * exp(0.142 * a)`), continuous dark spiral suture between coils, and curved radial ribs with highlight/shadow relief.
+
+

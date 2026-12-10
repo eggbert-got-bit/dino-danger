@@ -961,11 +961,16 @@ const staticGround = (() => {
   drawCrack(390, 302, 22, 2.5);
   drawCrack(310, 326, 26, 0.25);
 
-  // --- DETAILED FOSSILS (dark 33 outline, 37 shade, 38 mid, 39 highlight) ---
-  // Helper: draw a fossil from a set of filled pixels with automatic 33 outline + top-left bevel
-  const renderFossil = (maskSet, holeSet = new Set()) => {
+  // --- DETAILED FOSSILS (4-tone bone shading + dark 33 outline + age-tone variants) ---
+  // tones = [deepShadow, shade, mid, highlight]
+  const TONE_IVORY = [36, 37, 38, 39];
+  const TONE_AGED  = [35, 36, 37, 38];
+  const TONE_PALE  = [36, 37, 38, 7];
+
+  const renderFossil = (maskSet, holeSet = new Set(), tones = TONE_IVORY) => {
+    const [cDeep, cShade, cMid, cHi] = tones;
     const key = (x, y) => `${x},${y}`;
-    // 1. Dark outline around mask
+    // 1. Crisp 1px dark outline around entire silhouette
     for (const k of maskSet) {
       const [x, y] = k.split(",").map(Number);
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]]) {
@@ -973,14 +978,24 @@ const staticGround = (() => {
         if (!maskSet.has(nk)) putG(x + dx, y + dy, 33);
       }
     }
-    // 2. Shaded bone interior (3D rounded bevel: 39 top-left, 38 mid, 37 bottom-right)
+    // 2. 4-tone directional bone shading (lit top-left, shadow bottom-right)
     for (const k of maskSet) {
       const [x, y] = k.split(",").map(Number);
       if (holeSet.has(k)) { putG(x, y, 33); continue; }
-      const topEmpty = !maskSet.has(key(x, y - 1)) || !maskSet.has(key(x - 1, y - 1));
-      const botEmpty = !maskSet.has(key(x, y + 1)) || !maskSet.has(key(x + 1, y + 1))
-        || !maskSet.has(key(x, y + 2));
-      putG(x, y, topEmpty ? 39 : botEmpty ? 37 : 38);
+      const nT  = !maskSet.has(key(x, y - 1)) || holeSet.has(key(x, y - 1));
+      const nTL = !maskSet.has(key(x - 1, y - 1)) || holeSet.has(key(x - 1, y - 1));
+      const nL  = !maskSet.has(key(x - 1, y)) || holeSet.has(key(x - 1, y));
+      const nB  = !maskSet.has(key(x, y + 1)) || holeSet.has(key(x, y + 1));
+      const nBR = !maskSet.has(key(x + 1, y + 1)) || holeSet.has(key(x + 1, y + 1));
+      const nB2 = !maskSet.has(key(x, y + 2)) || holeSet.has(key(x, y + 2));
+      const nR  = !maskSet.has(key(x + 1, y)) || holeSet.has(key(x + 1, y));
+
+      let c = cMid;
+      if (nT || (nTL && nL)) c = cHi;
+      else if (nB && nR) c = cDeep;
+      else if (nB || nBR) c = cDeep;
+      else if (nB2 || nR) c = cShade;
+      putG(x, y, c);
     }
   };
 
@@ -998,100 +1013,174 @@ const staticGround = (() => {
     }
   };
 
-  // FOSSIL 1 (Left): Detailed T-Rex Skull at (56, 314)
+  // FOSSIL 1 (Left): Anatomical T. rex Skull at (46..102, 294..332)
   {
     const m = new Set(), holes = new Set();
-    // Cranium & snout
-    for (let y = 298; y <= 322; y++) {
-      for (let x = 44; x <= 98; x++) {
-        const dx = (x - 62) / 18, dy = (y - 310) / 11;
-        if (dx * dx + dy * dy <= 1) m.add(`${x},${y}`);
+    // Back cranium + high jugal cheekbone
+    addDisc(m, 56, 308, 10.5);
+    addDisc(m, 64, 304, 8.5);
+    // Pronounced brow ridge jutting over the eye socket
+    addLine(m, 60, 297, 73, 298, 2.6);
+    // Deep heavy maxilla / snout tapering slightly forward
+    addLine(m, 68, 302, 95, 305, 5.2);
+    addLine(m, 70, 310, 99, 312, 4.4);
+    addDisc(m, 97, 309, 4.5); // rounded blunt snout tip
+    // Jaw hinge (quadrate/articular joint at back-bottom of skull)
+    addDisc(m, 52, 319, 4.4);
+    // Articulated lower jaw (dentary) angled open
+    addLine(m, 54, 321, 70, 325, 3.6);
+    addLine(m, 70, 325, 94, 328, 2.7);
+    addDisc(m, 95, 327, 2.5); // chin tip
+
+    // Anatomical skull fenestrae (openings)
+    // 1. Temporal fenestra (back)
+    addDisc(holes, 51, 307, 2.8);
+    // 2. Eye socket (orbit) tucked under brow ridge
+    addDisc(holes, 63, 306, 4.1);
+    addDisc(holes, 63, 309, 2.6);
+    // 3. Antorbital fenestra (large triangular-oval sinus in front of eye)
+    addDisc(holes, 77, 307, 3.4);
+    addDisc(holes, 81, 308, 2.4);
+    // 4. Nasal opening (naris) near snout tip
+    addDisc(holes, 93, 305, 1.7);
+
+    renderFossil(m, holes, TONE_IVORY);
+
+    // Extra brow-ridge highlight & jaw-hinge crease detail
+    for (let x = 61; x <= 72; x++) putG(x, 296, 39);
+    putG(52, 318, 33); putG(53, 319, 36); putG(54, 320, 36);
+
+    // Individual conical T. rex teeth with bright highlight + dark gaps
+    const upperTeeth = [73, 77, 81, 85, 89, 93, 97];
+    for (let i = 0; i < upperTeeth.length; i++) {
+      const tx = upperTeeth[i];
+      const len = i < 4 ? 4 : 3;
+      putG(tx - 1, 316, 33);
+      for (let dy = 0; dy < len; dy++) {
+        putG(tx, 316 + dy, dy < 2 ? 39 : 38);
+        if (dy < len - 1) putG(tx + 1, 316 + dy, 37);
       }
+      putG(tx, 316 + len, 33);
     }
-    // Upper snout extending right
-    addLine(m, 68, 304, 96, 307, 6.2);
-    addLine(m, 72, 312, 98, 314, 4.2);
-    // Lower jaw angled slightly open
-    addLine(m, 56, 322, 93, 328, 3.4);
-    addLine(m, 52, 318, 60, 323, 3.8);
-    // Eye socket (orbit) & temporal fenestra & nostril
-    addDisc(holes, 61, 307, 4.2);
-    addDisc(holes, 50, 308, 2.8);
-    addDisc(holes, 77, 308, 3.0);
-    addDisc(holes, 92, 307, 1.5);
-    renderFossil(m, holes);
-    // Sharp white teeth along upper & lower jaw
-    for (let tx = 74; tx <= 95; tx += 4) {
-      putG(tx, 318, 39); putG(tx, 319, 39); putG(tx, 320, 38);
-      putG(tx + 2, 324, 39); putG(tx + 2, 323, 38);
+    const lowerTeeth = [75, 79, 83, 87, 91];
+    for (const tx of lowerTeeth) {
+      putG(tx, 324, 39);
+      putG(tx, 323, 39);
+      putG(tx + 1, 324, 37);
+      putG(tx - 1, 324, 33);
     }
   }
 
-  // FOSSIL 2 (Left-mid): Dinosaur Ribcage at (116..182, 310..346)
+  // FOSSIL 2 (Left-mid): Articulated Dinosaur Ribcage at (114..186, 306..348)
   {
-    const m = new Set();
-    // Curved spine
-    for (let i = 0; i <= 54; i++) {
-      const u = i / 54;
-      const sx = 118 + u * 60;
-      const sy = 314 + Math.sin(u * 2.4) * 5;
-      addDisc(m, sx, sy, 2.2);
+    const m = new Set(), grooves = new Set();
+    // 8 articulated dorsal vertebrae with upward neural spines
+    for (let v = 0; v < 8; v++) {
+      const u = v / 7;
+      const vx = 117 + u * 64;
+      const vy = 313 + Math.sin(u * 2.5) * 4.5;
+      addDisc(m, vx, vy, 2.6 - u * 0.4);
+      // Upward neural spine
+      addLine(m, vx - 0.5, vy - 2, vx - 1.5, vy - 6 + u * 1.5, 1.1);
+      // Intervertebral dark groove between vertebrae
+      if (v > 0) {
+        for (let dy = -2; dy <= 2; dy++) grooves.add(`${Math.round(vx - 4)},${Math.round(vy + dy)}`);
+      }
     }
-    // 6 curved ribs sweeping down
-    for (let r = 0; r < 6; r++) {
-      const rx0 = 124 + r * 9.5;
-      const ry0 = 315 + Math.sin((r / 5) * 2.4) * 4;
-      const ribLen = 20 - Math.abs(r - 2.5) * 2.2;
-      for (let i = 0; i <= 18; i++) {
-        const u = i / 18;
-        const x = rx0 - Math.sin(u * Math.PI) * 5 + u * 2;
+    // 7 curved ribs of varying length & curvature sweeping downward
+    const ribLens = [14, 20, 24, 25, 22, 18, 13];
+    for (let r = 0; r < 7; r++) {
+      const uRib = r / 6;
+      const rx0 = 120 + uRib * 56;
+      const ry0 = 314 + Math.sin(uRib * 2.5) * 4.5;
+      const ribLen = ribLens[r];
+      const curve = 5.5 + (r === 2 || r === 3 ? 2.5 : 0);
+      for (let i = 0; i <= 20; i++) {
+        const u = i / 20;
+        const x = rx0 - Math.sin(u * Math.PI * 0.92) * curve + u * 3.5;
         const y = ry0 + u * ribLen;
-        addDisc(m, x, y, 1.5 - u * 0.4);
+        addDisc(m, x, y, 1.65 - u * 0.65);
       }
     }
-    renderFossil(m);
+    renderFossil(m, grooves, TONE_IVORY);
   }
 
-  // FOSSIL 3 (Right): Large Ammonite Spiral at (562, 320)
+  // FOSSIL 3 (Right): Accurate Logarithmic Ammonite Spiral with Whorl Suture & Curved Ribs at (564, 322)
   {
-    const m = new Set(), cut = new Set();
-    for (let a = 0; a < 19.5; a += 0.06) {
-      const r = 1.5 + a * 0.98;
-      const thick = 1.4 + a * 0.14;
-      addDisc(m, 562 + Math.cos(a) * r, 320 + Math.sin(a) * r, thick);
+    const cx = 564, cy = 322;
+    const m = new Set(), suture = new Set();
+    // Build spiral shell mask
+    for (let a = 0; a <= 17.8; a += 0.04) {
+      const r = 1.6 * Math.exp(0.142 * a);
+      const thick = 0.9 + r * 0.28;
+      addDisc(m, cx + Math.cos(a) * r, cy + Math.sin(a) * r, thick);
     }
-    // Radial shell ribs (dark grooves)
-    for (let a = 3; a < 19.2; a += 0.65) {
-      const r = 1.5 + a * 0.98;
-      for (let dr = -2; dr <= 2; dr += 0.6) {
-        const x = Math.round(562 + Math.cos(a) * (r + dr));
-        const y = Math.round(320 + Math.sin(a) * (r + dr));
-        cut.add(`${x},${y}`);
+    // Continuous dark spiral suture groove between adjacent coils
+    for (let a = 1.2; a <= 16.5; a += 0.05) {
+      const rInner = 1.6 * Math.exp(0.142 * a) - (0.65 + 1.6 * Math.exp(0.142 * a) * 0.24);
+      if (rInner < 1.2) continue;
+      suture.add(`${Math.round(cx + Math.cos(a) * rInner)},${Math.round(cy + Math.sin(a) * rInner)}`);
+    }
+    renderFossil(m, suture, TONE_IVORY);
+
+    // Curved radial ribs with highlight/shadow relief along the outer & middle whorls
+    for (let a = 4.5; a <= 17.4; a += 0.48) {
+      const rMid = 1.6 * Math.exp(0.142 * a);
+      const halfSpan = rMid * 0.24;
+      for (let s = -halfSpan; s <= halfSpan; s += 0.65) {
+        const ang = a + (s / Math.max(2, rMid)) * 0.35; // gentle backward curve
+        const rx = Math.round(cx + Math.cos(ang) * (rMid + s));
+        const ry = Math.round(cy + Math.sin(ang) * (rMid + s));
+        const key = `${rx},${ry}`;
+        if (!m.has(key) || suture.has(key)) continue;
+        // Shadow trough on rib
+        putG(rx, ry, 36);
+        // Lit ridge adjacent to trough
+        const hx = Math.round(rx - Math.sin(ang));
+        const hy = Math.round(ry + Math.cos(ang));
+        if (m.has(`${hx},${hy}`) && !suture.has(`${hx},${hy}`)) putG(hx, hy, 39);
       }
     }
-    renderFossil(m, cut);
+    // Center umbilicus shadow
+    putG(cx, cy, 33);
   }
 
-  // FOSSIL 4 (Right-mid): Thick Femur Bone at (468..524, 328)
+  // FOSSIL 4 (Right-mid): Sculpted Femur Bone with flared knuckle condyles at (468..528, 326)
   {
-    const m = new Set();
-    addLine(m, 474, 332, 518, 322, 3.4);
-    addDisc(m, 471, 328, 4.2);
-    addDisc(m, 474, 336, 4.0);
-    addDisc(m, 520, 318, 4.2);
-    addDisc(m, 522, 326, 4.0);
-    renderFossil(m);
+    const m = new Set(), grooves = new Set();
+    // Tapered shaft (narrower in middle, flaring toward ends)
+    for (let i = 0; i <= 44; i++) {
+      const u = i / 44;
+      const x = 474 + u * 46;
+      const y = 333 - u * 11 + Math.sin(u * Math.PI) * 1.2;
+      const r = 2.6 + Math.pow(Math.abs(u - 0.5) * 2, 2) * 1.8;
+      addDisc(m, x, y, r);
+    }
+    // Proximal & distal knuckle condyles
+    addDisc(m, 470, 329, 4.3);
+    addDisc(m, 474, 338, 4.0);
+    addDisc(m, 521, 317, 4.5);
+    addDisc(m, 524, 326, 4.1);
+    // Subtle condyle notch
+    grooves.add("469,334"); grooves.add("525,321");
+    renderFossil(m, grooves, TONE_PALE);
   }
 
-  // FOSSIL 5 (Far-left bottom): Small Bone
+  // FOSSIL 5 (Far-left bottom): Small Long Bone with sculpted knuckles
   {
     const m = new Set();
-    addLine(m, 14, 344, 36, 340, 2.2);
-    addDisc(m, 12, 342, 2.8);
-    addDisc(m, 13, 346, 2.6);
-    addDisc(m, 38, 338, 2.8);
-    addDisc(m, 38, 342, 2.6);
-    renderFossil(m);
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const x = 13 + u * 25;
+      const y = 345 - u * 4;
+      const r = 1.6 + Math.pow(Math.abs(u - 0.5) * 2, 2) * 1.1;
+      addDisc(m, x, y, r);
+    }
+    addDisc(m, 11, 342, 2.7);
+    addDisc(m, 13, 348, 2.6);
+    addDisc(m, 39, 338, 2.8);
+    addDisc(m, 40, 343, 2.5);
+    renderFossil(m, new Set(), TONE_AGED);
   }
 
   return b;
