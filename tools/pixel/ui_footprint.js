@@ -32,5 +32,6 @@ function footprint(st, seed, glow) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!has(x, y) && inS(x, y) && (has(x - 1, y - 1) || has(x - 1, y) || has(x, y - 1))) g[y][x] = P[0]; // lit rim bottom-right
     return g;
 }
-module.exports = { footprint };
+const LETTER_DY = 2; // art px to lower the letter below tile centre (sits on the heel pad)
+module.exports = { footprint, LETTER_DY };
 if (require.main === module) { const out = process.argv[2] || "assets/ui/fossil"; fs.mkdirSync(out, { recursive: true }); for (const st of Object.keys(STONE)) write(out, `footprint_${st}`, footprint(st, 5, false)); write(out, "footprint_hot", footprint("sand", 5, true)); console.log("ok"); }
