@@ -20,3 +20,16 @@ Output: `node tools/pixel/ui_bg_anim.js [outDir]` (default assets/ui/bg) writes 
 Quality gate: render stills of frames 0, 12, 24, 36 and a 4x zoom crop of the volcano, the left foreground, and the bottom fossils to PNG, LOOK at them, and iterate at least 3 times fixing anything that looks flat, noisy, blocky or low-detail before committing. Also render the scene with a mock board overlay (a 7-column grid of light 99px squares in the middle plus a slab bar at top and bottom) to confirm readability.
 
 Style: tools/pixel/style.ref. Do not touch other existing files. Commit small, do not push. Finish with a summary and what you checked.
+
+---
+# v3: 10 refinement passes on the VOLCANO and the BONES (fossils)
+
+The v2 scene is approved overall. The user wants 10 passes of refinement, focused ONLY on (a) the volcano and (b) the buried bones/fossils. Do not change the rest of the scene beyond what is needed (sky, palms, lake, ground strata stay).
+
+Do exactly 10 passes. Each pass: render a 4x zoom crop of the volcano and a 4x crop of the fossil strip to PNG, LOOK at them, name the single biggest weakness, fix it, re-render. Commit after every 2-3 passes. Keep a short log of what each pass fixed in docs/notes/bg-passes.md.
+
+Volcano goals: believable mountain form (irregular ridgeline, broken crater rim, separate rock facets with consistent light from the lava side, cool rim light from the moon on the other side), rock texture (cracks, strata lines, scree, boulders), lava rivers that branch and thin out with bright cores, dark cooled crust edges, glowing ember pools, crater lake with churning surface, smoke billows with distinct shaded lobes and lit undersides, heat haze above the crater, fiery glow cast on nearby clouds, hills and water. Animation: lava flows down the rivers (moving bright pulses), crater lake churns, embers rise and fade, smoke billows evolve, occasional bigger eruption burst with ash, all as a seamless 48-frame loop.
+
+Bones goals (bottom strip): each fossil gets a clear silhouette and anatomy: T. rex skull with brow ridge, eye socket, nasal opening, individual teeth with highlight, jaw hinge; ribcage with curved ribs of varying size and a spine; long bones with proper knuckle ends; ammonite with accurate whorl and ribs; add a few more (a claw, vertebrae chain, a trilobite or small skull, a footprint). Shade every bone with 4 tones (lit top-left, shadow bottom-right), dark outline, soil crumbs and cracks overlapping the edges so they look embedded, slightly different bone age tones, subtle dust/sparkle on one fossil in the animation. Keep fossils readable: they sit at the left and right of the bottom strip; the middle is covered by the scoreboard.
+
+Quality gate as before: no flat, noisy, blocky areas. Finish with the 10-pass log summary. Same outputs as v2 (overwrite bg_sheet.png and bg_preview.gif).
