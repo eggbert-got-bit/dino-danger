@@ -45,3 +45,13 @@ Known weaknesses to attack (reviewer's notes on v3):
 - Check the whole thing still reads well behind a mock board overlay; keep the centre calm.
 
 Finish with a summary of passes 11-20.
+
+---
+# v5: another 10 passes (Pass 21..30) on the VOLCANO and the BONES
+
+Same loop and rules as v3/v4 (append to docs/notes/bg-passes.md as Pass 21..30, 4x crops, look, fix the biggest weakness, commit every 2-3 passes, overwrite bg_sheet.png and bg_preview.gif, keep the centre x 200..440 calm).
+
+MANDATORY physics fix from the user: when lava spurts out of the volcano (lava bombs, sparks, droplets, ember arcs), each blob must follow a ballistic arc and LAND on a surface before it disappears: the volcano's slopes, the rocks at the base, or the lake. Never fade out in mid-air. On impact show a small splash: on rock a few bright sparks and a brief glowing splat that cools to dark crust or runs down the slope as a lava drip; in water a ring ripple, a steam puff and a brief hiss of bright pixels, and the lake reflection flickers. Smaller embers can drift up and burn out, but anything that is launched ballistically must visibly hit something first. Make the landing points consistent with the terrain (compute the surface height under the landing x; the slope line of the cone, then the shoreline/water line). Make bombs vary in size and speed so the loop shows several in flight at different phases, still a seamless 48-frame loop.
+
+Also continue general polish on the volcano and bones: anything that still looks flat, noisy, blocky or cut off (fossils cut at the bottom edge should be fully inside the frame or deliberately cropped at the edge, not half drawn).
+Finish with a summary of passes 21-30 and how you verified the lava lands (render frame strips of one bomb's flight and impact).
