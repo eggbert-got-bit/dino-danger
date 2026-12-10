@@ -13,6 +13,9 @@ const K = "#17120d";
 const TYPES = {
   egg: { bg: "#a3e635", t: ["#f0ffc0", "#b7f04a", "#78b21e", "#3b5e0c"], tooth: "#fffbe8", gem: ["#fff7a0", "#ffd23a", "#c98a10"] },
   volcano: { bg: "#7c2d12", t: ["#ffc07a", "#fb7a1a", "#b8420c", "#4a1a05"], tooth: "#ffe9c4", gem: ["#ffe08a", "#ff5a2a", "#a01c0c"] },
+  change: { bg: "#38bdf8", t: ["#d4f3ff", "#7dd3fc", "#2b8fd0", "#0d4a7a"], tooth: "#fffbe8", gem: ["#fff7a0", "#ffd23a", "#c98a10"] },
+  rare: { bg: "#fde047", t: ["#fffbc8", "#fde047", "#d9a50f", "#7a5a05"], tooth: "#fffbe8", gem: ["#e0f4ff", "#6ab4f0", "#2f6fb8"] },
+  back: { bg: "#2c5e3f", t: ["#a8e0bc", "#5aa878", "#2c5e3f", "#123522"], tooth: "#e8ffe9", gem: ["#fff7a0", "#ffd23a", "#c98a10"] },
   meteor: { bg: "#fb923c", t: ["#fff3b8", "#ffcf6a", "#d9731f", "#7a3410"], tooth: "#fffbe8", gem: ["#e0f4ff", "#6ab4f0", "#2f6fb8"] } };
 const VARIANTS = { leafp: { top: "leafp", ring: "scales", edge: "teeth" }, double: { top: "double", ring: "scales", edge: "teeth" }, frill: { top: "frill", ring: "scales", edge: "teeth" }, sail: { top: "sail", ring: "scales", edge: "teeth" }, spine: { top: "plates", ring: "scales", edge: "teeth" }, jungle: { top: "leaves", ring: "vine", edge: "beads" }, shell: { top: "shell", ring: "cracks", edge: "beads" } };
 function draw(ty, vn = "spine") {

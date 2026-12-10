@@ -14,10 +14,15 @@ const RARE_BG := Color("fde047")
 const RARE_FG := Color("2a2403")
 const CHANGE_BG := Color("38bdf8")
 const CHANGE_FG := Color("04202e")
+## Pixel card frames are 100x150 art pixels (see tools/pixel/frame_a.js); the art window is 70x64 at (15,24).
+const CARD_SCALE := 4
+const FRAME_BY_KIND := {"point": "egg", "hazard": "volcano", "all": "meteor", "change": "change", "rare": "rare"}
+const PLAQUE_TEXT := Color("fff3d6")
 
 var bank := QuestionBank.new()
 var game := GameState.new()
 var display_font: Font = null
+var card_font: Font = null
 var team_count: int = 4
 var team_names: Array[String] = ["Team 1", "Team 2", "Team 3", "Team 4", "Team 5", "Team 6"]
 var _screen: Control = null
@@ -29,6 +34,8 @@ func _ready() -> void:
     randomize()
     if ResourceLoader.exists("res://assets/fonts/Bangers-Regular.ttf"):
         display_font = load("res://assets/fonts/Bangers-Regular.ttf")
+    if ResourceLoader.exists("res://assets/fonts/Jersey10-Regular.ttf"):
+        card_font = load("res://assets/fonts/Jersey10-Regular.ttf")
     var bg := ColorRect.new()
     bg.color = BG
     bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -362,21 +369,51 @@ func _point_art(value: int) -> String:
 
 func _card_view(card: Dictionary) -> Control:
     var info := _card_info(card) if not card.is_empty() else {"name": "DRAW!", "art": "?", "bg": TILE, "fg": TEXT, "rule": "Tap draw to flip a card."}
-    var p := PanelContainer.new()
-    p.custom_minimum_size = Vector2(320, 460)
-    p.add_theme_stylebox_override("panel", _box(info["bg"], 26, TEXT, 6))
-    var v := VBoxContainer.new()
-    v.add_theme_constant_override("separation", 10)
-    p.add_child(v)
+    var sc := CARD_SCALE
+    var root := Control.new()
+    root.custom_minimum_size = Vector2(100, 150) * sc
+    # art window: a flat colour behind the (animated) art, so line-art kinds still sit on the card colour
+    var win_bg := ColorRect.new()
+    win_bg.color = info["bg"]
+    win_bg.position = Vector2(15, 24) * sc
+    win_bg.size = Vector2(70, 64) * sc
+    root.add_child(win_bg)
     var art := CardArt.new()
     art.kind = info["art"]
     art.color = info["fg"]
-    art.custom_minimum_size = Vector2(220, 220)
-    art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    v.add_child(art)
-    v.add_child(_label(info["name"], 44, info["fg"], true))
-    v.add_child(_label(info["rule"], 22, info["fg"]))
-    return p
+    art.outlined = false
+    art.position = win_bg.position
+    art.size = win_bg.size
+    root.add_child(art)
+    var frame := TextureRect.new()
+    var frame_name: String = FRAME_BY_KIND.get(card.get("kind", ""), "back")
+    frame.texture = load("res://assets/pixel/frames/frame_%s.png" % frame_name) as Texture2D
+    frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+    frame.stretch_mode = TextureRect.STRETCH_SCALE
+    frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    root.add_child(frame)
+    var title := _card_text(str(info["name"]).to_upper(), 54 if str(info["name"]).length() > 11 else 62, PLAQUE_TEXT, Vector2(12, 93) * sc, Vector2(76, 14) * sc)
+    title.clip_text = false
+    title.add_theme_constant_override("shadow_offset_x", 3)
+    title.add_theme_constant_override("shadow_offset_y", 3)
+    title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
+    root.add_child(title)
+    var rule := str(info["rule"])
+    root.add_child(_card_text(rule, 34 if rule.length() <= 20 else 26, info["fg"], Vector2(14, 113) * sc, Vector2(72, 15) * sc))
+    return root
+
+
+## Centred label in the pixel card font, clipped to a rect on the card.
+func _card_text(text: String, size: int, color: Color, pos: Vector2, rect_size: Vector2) -> Label:
+    var l := _label(text, size, color)
+    if card_font != null:
+        l.add_theme_font_override("font", card_font)
+    l.position = pos
+    l.size = rect_size
+    l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return l
 
 
 ## mode: ready | points | ended | swap | rare

@@ -23,6 +23,8 @@ const PIXEL_FPS := 16.0
 var kind: String = "egg"
 var color: Color = Color.WHITE
 var line_width: float = 5.0
+## Draw a rect around the pixel art (off when a card frame already borders it).
+var outlined: bool = true
 
 var _sheet: Texture2D = null
 var _frame_w: int = 0
@@ -55,7 +57,8 @@ func _draw_pixel_frame() -> void:
     var dest := Vector2(_frame_w, fh) * scale
     var pos := ((size - dest) * 0.5).floor()
     draw_texture_rect_region(_sheet, Rect2(pos, dest), Rect2(_frame * _frame_w, 0, _frame_w, fh))
-    draw_rect(Rect2(pos, dest), color, false, 4.0)
+    if outlined:
+        draw_rect(Rect2(pos, dest), color, false, 4.0)
 
 
 func _draw() -> void:
