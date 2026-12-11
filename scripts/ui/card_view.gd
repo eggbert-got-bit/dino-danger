@@ -7,6 +7,23 @@ const CARD_SCALE := 4
 const FRAME_BY_KIND := {"point": "egg", "hazard": "volcano", "all": "meteor", "change": "change", "rare": "rare"}
 
 var _ctx: UiContext = null
+var _animate_flip: bool = false
+
+
+func _ready() -> void:
+	if _animate_flip:
+		play_flip()
+
+
+## Short horizontal flip-in when a card is drawn or revealed.
+func play_flip() -> void:
+	pivot_offset = custom_minimum_size * 0.5
+	scale = Vector2(0.06, 0.94)
+	modulate = Color(1, 1, 1, 0.7)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(self, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "modulate", Color.WHITE, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 static func card_info(card: Dictionary) -> Dictionary:
@@ -33,8 +50,9 @@ static func _point_art(value: int) -> String:
 	return "egg"
 
 
-func setup(ctx: UiContext, card: Dictionary = {}) -> void:
+func setup(ctx: UiContext, card: Dictionary = {}, animate: bool = false) -> void:
 	_ctx = ctx
+	_animate_flip = animate
 	for c in get_children():
 		c.queue_free()
 
