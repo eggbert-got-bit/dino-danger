@@ -16,6 +16,8 @@ const PIXEL_SHEETS := {
     "chest8": "res://assets/pixel/chest_8.png",
     "chest9": "res://assets/pixel/chest_9.png",
     "chest10": "res://assets/pixel/chest_10.png",
+    "swap": "res://assets/pixel/change_card.png",
+    "gem": "res://assets/pixel/rare_card.png",
 }
 const PIXEL_FRAMES := 64
 const PIXEL_FPS := 16.0
@@ -33,7 +35,7 @@ var _clock: float = 0.0
 
 
 func _ready() -> void:
-    if PIXEL_SHEETS.has(kind):
+    if PIXEL_SHEETS.has(kind) and ResourceLoader.exists(PIXEL_SHEETS[kind]):
         _sheet = load(PIXEL_SHEETS[kind]) as Texture2D
         if _sheet != null:
             _frame_w = _sheet.get_width() / PIXEL_FRAMES
